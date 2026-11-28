@@ -7,6 +7,7 @@ import { Button } from '../common/Button';
 import { Card } from '../common/Card';
 import { useSavedExams } from '../../context/SavedExamsContext';
 import { ROUTES } from '../../config/routes';
+import { getDirectApplyUrl } from '../../utils/examApply';
 
 export interface ExamCardProps {
   exam: GovernmentExam;
@@ -113,19 +114,25 @@ export const ExamCard: React.FC<ExamCardProps> = ({ exam }) => {
       {/* Action Footer */}
       <div className="flex items-center gap-2 pt-3 border-t border-opaline/60">
         <Link to={ROUTES.EXAM_DETAIL(exam.id)} className="flex-1">
-          <Button variant="primary" size="sm" className="w-full">
+          <Button variant="outline" size="sm" className="w-full">
             View Details
           </Button>
         </Link>
         <a
-          href={exam.officialWebsite}
+          href={getDirectApplyUrl(exam)}
           target="_blank"
           rel="noopener noreferrer"
-          className="p-2 rounded-lg text-wisteria hover:text-nocturne hover:bg-opaline/40 transition-colors"
-          title="Visit Official Commission Website"
-          aria-label="Official Website"
+          className="flex-1"
+          title={`Apply directly on ${exam.conductingBody} official portal`}
         >
-          <ExternalLink className="w-4 h-4" />
+          <Button
+            variant="primary"
+            size="sm"
+            className="w-full"
+            rightIcon={<ExternalLink className="w-3.5 h-3.5" />}
+          >
+            Apply Now
+          </Button>
         </a>
       </div>
     </Card>

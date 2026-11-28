@@ -22,6 +22,7 @@ import { Card } from '../components/common/Card';
 import { Skeleton } from '../components/feedback/Skeleton';
 import { EmptyState } from '../components/feedback/EmptyState';
 import { useSavedExams } from '../context/SavedExamsContext';
+import { getDirectApplyUrl } from '../utils/examApply';
 
 export const ExamDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -106,7 +107,7 @@ export const ExamDetailPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
             <Button
               variant={saved ? 'secondary' : 'outline'}
               size="md"
@@ -115,9 +116,9 @@ export const ExamDetailPage: React.FC = () => {
             >
               {saved ? 'Tracked in Apps' : 'Save & Track'}
             </Button>
-            <a href={exam.officialWebsite} target="_blank" rel="noopener noreferrer">
+            <a href={getDirectApplyUrl(exam)} target="_blank" rel="noopener noreferrer">
               <Button variant="primary" size="md" rightIcon={<ExternalLink className="w-4 h-4" />}>
-                Official Portal
+                Direct Apply Now
               </Button>
             </a>
           </div>
@@ -243,8 +244,48 @@ export const ExamDetailPage: React.FC = () => {
           </Card>
         </div>
 
-        {/* Right Column: Age Relaxations, Fees & Quick screener */}
+        {/* Right Column: Direct Apply, Age Relaxations, Fees & Quick Screener */}
         <div className="space-y-6">
+          {/* Direct Application Quick Card */}
+          <div className="p-5 rounded-2xl bg-gradient-to-br from-emerald-700 via-emerald-600 to-teal-600 text-white space-y-3 shadow-elevated border border-emerald-500/40">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">
+                Official Application
+              </span>
+              <span className="text-[11px] font-semibold text-emerald-100">
+                Due: {exam.lastDateToApply}
+              </span>
+            </div>
+            <h3 className="text-base font-black text-white leading-snug">
+              Ready to Apply for {exam.code}?
+            </h3>
+            <p className="text-xs text-emerald-50 leading-relaxed">
+              Apply directly on the verified <strong>{exam.conductingBody}</strong> portal. Fee: {exam.applicationFee}.
+            </p>
+            <a
+              href={getDirectApplyUrl(exam)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block"
+            >
+              <button
+                type="button"
+                className="w-full py-2.5 px-4 rounded-xl bg-white text-emerald-800 hover:bg-emerald-50 font-bold text-sm inline-flex items-center justify-center gap-2 shadow-sm transition-all"
+              >
+                <span>Apply Directly Now</span>
+                <ExternalLink className="w-4 h-4" />
+              </button>
+            </a>
+            <a
+              href={exam.officialWebsite}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block text-center text-[11px] font-medium text-emerald-100 hover:text-white underline"
+            >
+              Visit Main Authority Website ({exam.officialWebsite.replace(/^https?:\/\//, '')})
+            </a>
+          </div>
+
           {/* Statutory Age Limits Table */}
           <Card variant="default" className="p-5 space-y-3">
             <h3 className="text-xs font-bold text-nocturne uppercase tracking-wider pb-2 border-b border-opaline/60">

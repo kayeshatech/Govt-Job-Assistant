@@ -15,11 +15,11 @@ export const Card: React.FC<CardProps> = ({
   const baseStyles = 'rounded-xl transition-all duration-200';
 
   const variantStyles = {
-    default: 'bg-starlight border border-opaline/70 shadow-sm',
-    elevated: 'bg-starlight border border-opaline/70 shadow-card hover:shadow-elevated',
-    ghost: 'bg-transparent border border-opaline/40',
+    default: 'bg-white/90 backdrop-blur-sm border border-opaline/80 shadow-sm',
+    elevated: 'bg-white/95 backdrop-blur-sm border border-emerald-200 shadow-card hover:shadow-elevated',
+    ghost: 'bg-transparent border border-opaline/50',
     interactive:
-      'bg-starlight border border-opaline/70 shadow-sm hover:border-wisteria/60 hover:shadow-card cursor-pointer',
+      'bg-white/90 backdrop-blur-sm border border-emerald-200/80 shadow-sm hover:border-emerald-500/70 hover:shadow-card cursor-pointer',
   };
 
   return (

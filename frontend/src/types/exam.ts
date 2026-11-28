@@ -56,6 +56,7 @@ export interface GovernmentExam {
   mainsDate?: string;
   status: 'Upcoming' | 'Active' | 'Closed' | 'Under Evaluation';
   officialWebsite: string;
+  applyUrl?: string;
   aiMatchScore?: number;
   negativeMarking: string;
   duration: string;

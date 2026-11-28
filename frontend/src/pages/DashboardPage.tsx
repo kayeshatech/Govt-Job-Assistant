@@ -378,20 +378,20 @@ export const DashboardPage: React.FC = () => {
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#CDC4DC" strokeOpacity={0.6} />
-                  <XAxis dataKey="name" stroke="#6E5A88" fontSize={11} tickLine={false} />
-                  <YAxis stroke="#6E5A88" fontSize={11} tickLine={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#C6EBDD" strokeOpacity={0.8} />
+                  <XAxis dataKey="name" stroke="#059669" fontSize={11} tickLine={false} />
+                  <YAxis stroke="#059669" fontSize={11} tickLine={false} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#F3EEF8',
-                      borderColor: '#6E5A88',
+                      backgroundColor: '#F1FAF4',
+                      borderColor: '#059669',
                       borderRadius: '8px',
-                      color: '#0C0A16',
+                      color: '#052E16',
                       fontSize: '12px',
                     }}
                   />
-                  <Bar dataKey="score" fill="#2A2550" radius={[4, 4, 0, 0]} name="Score" />
-                  <Bar dataKey="accuracy" fill="#6E5A88" radius={[4, 4, 0, 0]} name="Accuracy %" />
+                  <Bar dataKey="score" fill="#065F46" radius={[4, 4, 0, 0]} name="Score" />
+                  <Bar dataKey="accuracy" fill="#10B981" radius={[4, 4, 0, 0]} name="Accuracy %" />
                 </BarChart>
               </ResponsiveContainer>
             </div>

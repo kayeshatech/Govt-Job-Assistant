@@ -9,7 +9,9 @@ import {
   ShieldCheck,
   RotateCcw,
   Sparkles,
+  ExternalLink,
 } from 'lucide-react';
+import { getDirectApplyUrl } from '../utils/examApply';
 import { useAuth } from '../context/AuthContext';
 import { eligibilityService } from '../api/eligibilityService';
 import { EligibilityQuery, ExamEligibilityResult } from '../types/eligibility';
@@ -279,11 +281,22 @@ export const EligibilityCheckerPage: React.FC = () => {
                       <p className="text-xs text-wisteria">{result.conductingBody}</p>
                     </div>
 
-                    <Link to={ROUTES.EXAM_DETAIL(result.examId)}>
-                      <Button variant="outline" size="sm" rightIcon={<ArrowRight className="w-3.5 h-3.5" />}>
-                        Exam Detail
-                      </Button>
-                    </Link>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Link to={ROUTES.EXAM_DETAIL(result.examId)}>
+                        <Button variant="outline" size="sm" rightIcon={<ArrowRight className="w-3.5 h-3.5" />}>
+                          Exam Detail
+                        </Button>
+                      </Link>
+                      <a
+                        href={getDirectApplyUrl({ id: result.examId })}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <Button variant="primary" size="sm" rightIcon={<ExternalLink className="w-3.5 h-3.5" />}>
+                          Apply Now
+                        </Button>
+                      </a>
+                    </div>
                   </div>
 
                   {/* Individual Checks Grid */}

@@ -32,15 +32,15 @@ export const Button: React.FC<ButtonProps> = ({
 
   const variantStyles = {
     primary:
-      'bg-nocturne text-starlight hover:bg-eclipse shadow-sm border border-nocturne',
+      'bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-600 text-white hover:from-emerald-800 hover:to-teal-700 shadow-sm border border-emerald-700',
     secondary:
-      'bg-wisteria text-starlight hover:bg-nocturne border border-wisteria',
+      'bg-gradient-to-r from-teal-600 to-emerald-500 text-white hover:from-teal-700 hover:to-emerald-600 shadow-sm border border-teal-600',
     outline:
-      'bg-transparent text-nocturne border border-wisteria/60 hover:bg-wisteria/10',
+      'bg-white/80 text-nocturne border border-emerald-500/60 hover:bg-emerald-50 hover:border-emerald-600',
     ghost:
-      'bg-transparent text-nocturne hover:bg-opaline/30',
+      'bg-transparent text-nocturne hover:bg-emerald-100/60',
     subtle:
-      'bg-opaline/40 text-nocturne hover:bg-opaline/70 border border-opaline/50',
+      'bg-emerald-100/70 text-nocturne hover:bg-emerald-200/70 border border-emerald-300/60',
   };
 
   return (

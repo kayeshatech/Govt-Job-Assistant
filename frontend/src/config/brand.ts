@@ -13,12 +13,12 @@ export const APP_CONFIG = {
   nationalHelpline: '1800-11-2026 (Mon-Sat 9AM-6PM IST)',
   disclaimer: 'Academic Prototype & Career Advisory System. Official notifications, dates, eligibility criteria, and vacancies must be verified with respective official government gazettes and commissioning agency portals.',
   colors: {
-    starlight: '#F3EEF8',
-    opaline: '#CDC4DC',
-    aurora: '#8EA4C4',
-    wisteria: '#6E5A88',
-    nocturne: '#2A2550',
-    eclipse: '#0C0A16',
+    starlight: '#F1FAF4',
+    opaline: '#C6EBDD',
+    aurora: '#2DD4BF',
+    wisteria: '#059669',
+    nocturne: '#065F46',
+    eclipse: '#052E16',
   },
   examCategories: [
     { id: 'civil-services', name: 'Civil Services & Administration', code: 'UPSC / State PSC' },
