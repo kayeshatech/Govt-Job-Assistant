@@ -83,7 +83,7 @@ class Settings(BaseSettings):
     @classmethod
     def fix_database_url(cls, v: Any) -> str:
         if isinstance(v, str):
-            v = v.strip()
+            v = v.strip().strip('"').strip("'").strip()
             if not v:
                 return "sqlite:///./govexa.db"
             if v.startswith("postgres://"):

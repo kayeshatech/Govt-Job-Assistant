@@ -18,14 +18,18 @@ from app.api.v1.endpoints import (
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy import text
+import logging
 import time
 
+from app.core.config import settings
 from app.api.deps import get_db
 from app.models.exam import GovernmentExam
 from app.models.notification import RecruitmentNotification
 from app.models.monitoring import OfficialSource
 from app.models.rag import DocumentKnowledgeBase
 from app.models.preparation import QuestionBank, MockTest
+
+logger = logging.getLogger(__name__)
 
 api_router = APIRouter()
 
@@ -36,9 +40,11 @@ def health_check(db: Session = Depends(get_db)):
     try:
         db.execute(text("SELECT 1"))
         db_alive = True
-    except Exception:
+    except Exception as exc:
+        logger.warning("Health check database ping failed: %s", exc)
         db_alive = False
     latency = int((time.time() - start) * 1000)
+    db_provider = "SQLite (Local Fallback)" if settings.DATABASE_URL.startswith("sqlite") else "Supabase PostgreSQL"
 
     return {
         "status": "online" if db_alive else "degraded",
@@ -47,7 +53,7 @@ def health_check(db: Session = Depends(get_db)):
         "database": {
             "status": "connected" if db_alive else "disconnected",
             "latency_ms": latency,
-            "provider": "Supabase PostgreSQL / SQLite fallback",
+            "provider": db_provider,
         },
         "auth_provider": "Supabase Auth (JWT)",
         "watchdog_status": "active",

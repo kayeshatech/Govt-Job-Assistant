@@ -166,16 +166,18 @@ def get_ai_and_gemini_status():
                 )
                 if models_res.status_code == 200:
                     models_data = models_res.json().get("models", [])
+                    excluded_tokens = ("tts", "image", "audio", "robotics", "computer-use", "embedding", "aqa")
                     available_models = [
                         m["name"].replace("models/", "")
                         for m in models_data
                         if "generateContent" in m.get("supportedGenerationMethods", [])
+                        and not any(tok in m["name"].lower() for tok in excluded_tokens)
                     ]
         except Exception as e:
             available_models = []
 
         # Step 2: Try models in priority order
-        candidates = [settings.GEMINI_MODEL, "gemini-2.0-flash", "gemini-1.5-flash-latest", "gemini-2.5-flash", "gemini-pro"]
+        candidates = [settings.GEMINI_MODEL, "gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest", "gemini-1.5-flash-latest", "gemini-pro"]
         if available_models:
             candidates = [m for m in available_models if "flash" in m] + available_models + candidates
 
@@ -214,8 +216,8 @@ def get_ai_and_gemini_status():
                             "message": f"Google Gemini is connected and returning data successfully using model '{model_name}'!",
                         }
                         break
-                    elif res.status_code == 404:
-                        continue  # Try next model
+                    elif res.status_code in (400, 404):
+                        continue  # Try next text-capable model
                     else:
                         live_test = {
                             "status": "API_ERROR",
