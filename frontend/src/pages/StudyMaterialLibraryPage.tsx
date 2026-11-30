@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   BookOpen,
-  Download,
+  ExternalLink,
   FileText,
   Filter,
   Search,
@@ -260,17 +260,19 @@ export const StudyMaterialLibraryPage: React.FC = () => {
                     </div>
 
                     <div className="pt-4 mt-4 border-t border-opaline/60 flex items-center justify-between">
-                      <span className="text-[11px] text-eclipse/60 font-mono">
-                        {item.fileSize}
+                      <span className="pr-2 text-[11px] text-eclipse/70">
+                        {item.authorAgency}
                       </span>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => showToast('Download Initiated', `Downloading ${item.title}`, 'success')}
-                        leftIcon={<Download className="w-3.5 h-3.5" />}
+                      <a
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-opaline/40 px-3 py-1.5 text-xs font-semibold text-nocturne hover:bg-opaline focus-visible:outline focus-visible:outline-2 focus-visible:outline-wisteria"
+                        href={item.downloadUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Open ${item.title} in a new tab`}
                       >
-                        Download
-                      </Button>
+                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                        {item.downloadUrl.endsWith('.pdf') ? 'Open PDF' : 'Open Archive'}
+                      </a>
                     </div>
                   </Card>
                 ))}

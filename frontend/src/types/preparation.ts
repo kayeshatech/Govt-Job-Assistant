@@ -26,11 +26,9 @@ export interface StudyMaterial {
   category: string;
   type: MaterialType;
   examCode: string;
-  fileSize: string;
-  pagesCount: number;
   year?: number;
   description: string;
-  downloadUrl?: string;
+  downloadUrl: string;
   authorAgency: string;
 }
 

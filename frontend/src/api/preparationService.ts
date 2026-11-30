@@ -1,7 +1,7 @@
 import apiClient from './client';
 import { PreparationRoadmap, StudyMaterial } from '../types/preparation';
 import { SAMPLE_ROADMAPS } from '../fixtures/roadmapData';
-import { SAMPLE_MATERIALS } from '../fixtures/materialsData';
+import { STUDY_MATERIALS } from '../fixtures/materialsData';
 import { ApiResponse } from '../types/common';
 
 export interface BackendMockTest {
@@ -100,7 +100,7 @@ export const preparationService = {
    * Fetch study materials library
    */
   async getMaterials(category?: string, type?: string): Promise<ApiResponse<StudyMaterial[]>> {
-    let materials = [...SAMPLE_MATERIALS];
+    let materials = [...STUDY_MATERIALS];
     if (category && category !== 'all') {
       materials = materials.filter((m) => m.category === category);
     }
@@ -110,7 +110,7 @@ export const preparationService = {
     return {
       data: materials,
       success: true,
-      isSampleData: true,
+      isSampleData: false,
       total: materials.length,
     };
   },
