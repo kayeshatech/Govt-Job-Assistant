@@ -4,18 +4,15 @@ import {
   CheckCircle2,
   XCircle,
   AlertCircle,
-  HelpCircle,
   ArrowRight,
   ShieldCheck,
   RotateCcw,
-  Sparkles,
   ExternalLink,
 } from 'lucide-react';
-import { getDirectApplyUrl } from '../utils/examApply';
 import { useAuth } from '../context/AuthContext';
 import { eligibilityService } from '../api/eligibilityService';
 import { EligibilityQuery, ExamEligibilityResult } from '../types/eligibility';
-import { ReservationCategory } from '../types/student';
+import { ReservationCategory, StudentProfile } from '../types/student';
 import { ROUTES } from '../config/routes';
 import { Card } from '../components/common/Card';
 import { Button } from '../components/common/Button';
@@ -24,21 +21,32 @@ import { Select } from '../components/common/Select';
 import { Badge } from '../components/common/Badge';
 import { Skeleton } from '../components/feedback/Skeleton';
 
+function queryFromProfile(user: StudentProfile | null): EligibilityQuery {
+  return {
+    age: user?.age || undefined,
+    dateOfBirth: user?.dateOfBirth || undefined,
+    category: user?.category || 'General / UR',
+    qualification: user?.educationLevel || '',
+    percentage: user?.graduationPercentage || null,
+    domicileState: user?.domicileState || '',
+    isPwD: user?.isPwD ?? false,
+    stream: user?.majorStream || '',
+  };
+}
+
 export const EligibilityCheckerPage: React.FC = () => {
   const { user } = useAuth();
-
-  const [query, setQuery] = useState<EligibilityQuery>({
-    age: user?.age || 24,
-    category: (user?.category || 'General / UR') as ReservationCategory,
-    qualification: user?.educationLevel || 'Bachelor of Engineering / B.Tech',
-    percentage: user?.graduationPercentage || 74,
-    domicileState: user?.domicileState || 'Karnataka',
-    isPwD: user?.isPwD || false,
-    stream: user?.majorStream || 'Computer Science & Engineering',
-  });
-
+  const [query, setQuery] = useState(() => queryFromProfile(user));
   const [results, setResults] = useState<ExamEligibilityResult[]>([]);
+  const [screenedCategory, setScreenedCategory] = useState<ReservationCategory>();
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    setQuery(queryFromProfile(user));
+    setResults([]);
+    setScreenedCategory(undefined);
+  }, [user]);
 
   const categoryOptions = [
     { label: 'General / Unreserved (UR)', value: 'General / UR' },
@@ -76,33 +84,21 @@ export const EligibilityCheckerPage: React.FC = () => {
     { label: 'Ph.D / Research Scholar', value: 'Ph.D / Research Scholar' },
   ];
 
-  const runCheck = async () => {
+  const runCheck = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (isLoading) return;
     setIsLoading(true);
+    setError('');
+    setScreenedCategory(undefined);
+    setResults([]);
     try {
       const res = await eligibilityService.checkEligibility(query);
       setResults(res.data);
-    } catch (err) {
-      console.error('Eligibility check error', err);
+      setScreenedCategory(query.category);
+    } catch {
+      setError('Eligibility results could not be loaded. Try again.');
     } finally {
       setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    runCheck();
-  }, []);
-
-  const handleResetToProfile = () => {
-    if (user) {
-      setQuery({
-        age: user.age,
-        category: user.category,
-        qualification: user.educationLevel,
-        percentage: user.graduationPercentage,
-        domicileState: user.domicileState,
-        isPwD: user.isPwD,
-        stream: user.majorStream,
-      });
     }
   };
 
@@ -125,96 +121,107 @@ export const EligibilityCheckerPage: React.FC = () => {
         {/* Left Column: Input Form (1 Col) */}
         <div className="space-y-6">
           <Card variant="elevated" className="p-5 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-opaline/60">
-              <h2 className="text-sm font-bold text-nocturne uppercase tracking-wider">
-                Candidate Parameters
-              </h2>
-              <button
-                type="button"
-                onClick={handleResetToProfile}
-                className="text-xs font-semibold text-wisteria hover:text-nocturne inline-flex items-center gap-1"
-                title="Reset to Profile Values"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Reset</span>
-              </button>
-            </div>
+            <form onSubmit={runCheck} className="space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-opaline/60">
+                <h2 className="text-sm font-bold text-nocturne uppercase tracking-wider">
+                  Candidate Parameters
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setQuery(queryFromProfile(user))}
+                  className="text-xs font-semibold text-wisteria hover:text-nocturne inline-flex items-center gap-1"
+                  title="Reset to Profile Values"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset</span>
+                </button>
+              </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <Input
-                label="Candidate Age (Yrs)"
-                type="number"
-                min={18}
-                max={50}
-                value={query.age}
-                onChange={(e) => setQuery({ ...query, age: parseInt(e.target.value) || 21 })}
-                required
-              />
-
-              <Input
-                label="Qualifying Marks (%)"
-                type="number"
-                min={35}
-                max={100}
-                value={query.percentage}
-                onChange={(e) => setQuery({ ...query, percentage: parseFloat(e.target.value) || 60 })}
-                required
-              />
-            </div>
-
-            <Select
-              label="Reservation Category"
-              options={categoryOptions}
-              value={query.category}
-              onChange={(e) => setQuery({ ...query, category: e.target.value as ReservationCategory })}
-              helperText="Applies Central & State statutory age relaxations"
-            />
-
-            <Select
-              label="Qualification Degree"
-              options={qualificationOptions}
-              value={query.qualification}
-              onChange={(e) => setQuery({ ...query, qualification: e.target.value })}
-            />
-
-            <Input
-              label="Discipline / Major Stream"
-              value={query.stream}
-              onChange={(e) => setQuery({ ...query, stream: e.target.value })}
-              placeholder="e.g. Computer Science, Mechanical"
-            />
-
-            <Select
-              label="State of Domicile"
-              options={stateOptions}
-              value={query.domicileState}
-              onChange={(e) => setQuery({ ...query, domicileState: e.target.value })}
-            />
-
-            <div className="p-3 rounded-lg bg-opaline/20 border border-opaline/60">
-              <label className="flex items-center gap-2.5 text-xs text-eclipse cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={query.isPwD}
-                  onChange={(e) => setQuery({ ...query, isPwD: e.target.checked })}
-                  className="rounded border-opaline text-nocturne focus:ring-wisteria"
+              <div className="grid grid-cols-2 gap-3">
+                <Input
+                  label="Candidate Age (Yrs)"
+                  type="number"
+                  min={1}
+                  max={120}
+                  value={query.age ?? ''}
+                  onChange={(e) => setQuery({ ...query, age: e.target.valueAsNumber || undefined, dateOfBirth: undefined })}
+                  required={!query.dateOfBirth}
                 />
-                <span className="font-medium text-nocturne">
-                  Person with Benchmark Disability (PwD)
-                </span>
-              </label>
-            </div>
 
-            <Button
-              type="button"
-              variant="primary"
-              size="md"
-              className="w-full"
-              onClick={runCheck}
-              isLoading={isLoading}
-            >
-              Recalculate Eligibility
-            </Button>
+                <Input
+                  label="Qualifying Marks (%)"
+                  type="number"
+                  min={0}
+                  max={100}
+                  step="any"
+                  value={query.percentage ?? ''}
+                  onChange={(e) => setQuery({ ...query, percentage: e.target.value === '' ? null : e.target.valueAsNumber })}
+                  helperText="For CGPA, enter your university’s official equivalent percentage or leave blank."
+                />
+              </div>
+
+              <Input
+                label="Date of Birth"
+                type="date"
+                value={query.dateOfBirth ?? ''}
+                onChange={(e) => setQuery({ ...query, dateOfBirth: e.target.value || undefined })}
+                helperText="Used to calculate age on each exam’s cutoff date."
+              />
+
+              <Select
+                label="Reservation Category"
+                options={categoryOptions}
+                value={query.category}
+                onChange={(e) => setQuery({ ...query, category: e.target.value as ReservationCategory })}
+                helperText="Applies Central & State statutory age relaxations"
+              />
+
+              <Select
+                label="Qualification Degree"
+                options={[{ label: 'Select your qualification', value: '' }, ...qualificationOptions]}
+                required
+                value={query.qualification}
+                onChange={(e) => setQuery({ ...query, qualification: e.target.value })}
+              />
+
+              <Input
+                label="Discipline / Major Stream"
+                value={query.stream}
+                onChange={(e) => setQuery({ ...query, stream: e.target.value })}
+                placeholder="e.g. Computer Science, Mechanical"
+              />
+
+              <Select
+                label="State of Domicile"
+                options={[{ label: 'Select your state', value: '' }, ...stateOptions]}
+                value={query.domicileState}
+                onChange={(e) => setQuery({ ...query, domicileState: e.target.value })}
+              />
+
+              <div className="p-3 rounded-lg bg-opaline/20 border border-opaline/60">
+                <label className="flex items-center gap-2.5 text-xs text-eclipse cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={query.isPwD}
+                    onChange={(e) => setQuery({ ...query, isPwD: e.target.checked })}
+                    className="rounded border-opaline text-nocturne focus:ring-wisteria"
+                  />
+                  <span className="font-medium text-nocturne">
+                    Person with Benchmark Disability (PwD)
+                  </span>
+                </label>
+              </div>
+
+              <Button
+                type="submit"
+                variant="primary"
+                size="md"
+                className="w-full"
+                isLoading={isLoading}
+              >
+                Recalculate Eligibility
+              </Button>
+            </form>
           </Card>
 
           {/* Statutory Note Box */}
@@ -234,19 +241,20 @@ export const EligibilityCheckerPage: React.FC = () => {
 
         {/* Right Column: Results Feed (2 Cols) */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="p-4 rounded-xl bg-starlight border border-opaline/70 flex items-center justify-between">
+          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+          {screenedCategory && <div className="p-4 rounded-xl bg-starlight border border-opaline/70 flex items-center justify-between">
             <div>
               <span className="text-xs font-bold text-wisteria uppercase tracking-wider block">
                 Screening Summary
               </span>
               <span className="text-base font-black text-nocturne mt-0.5 block">
-                Eligible for <strong className="text-nocturne underline">{eligibleCount}</strong> out of {results.length} National Examinations
+                Eligible for <strong className="text-nocturne underline">{eligibleCount}</strong> out of {results.length} Examinations
               </span>
             </div>
             <Badge variant="active" size="md">
-              {query.category}
+              {screenedCategory}
             </Badge>
-          </div>
+          </div>}
 
           {isLoading ? (
             <div className="space-y-4">
@@ -271,7 +279,7 @@ export const EligibilityCheckerPage: React.FC = () => {
                     <div>
                       <div className="flex items-center gap-2 mb-1">
                         <Badge variant={result.isEligible ? 'active' : 'default'} size="sm">
-                          {result.isEligible ? '✓ Fully Eligible' : 'Criteria Under Review'}
+                          {result.status}
                         </Badge>
                         <span className="text-xs text-wisteria font-semibold">
                           Match: {result.eligibilityPercentage}%
@@ -288,12 +296,12 @@ export const EligibilityCheckerPage: React.FC = () => {
                         </Button>
                       </Link>
                       <a
-                        href={getDirectApplyUrl({ id: result.examId })}
+                        href={result.officialSourceUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                       >
                         <Button variant="primary" size="sm" rightIcon={<ExternalLink className="w-3.5 h-3.5" />}>
-                          Apply Now
+                          Official Source
                         </Button>
                       </a>
                     </div>
@@ -313,6 +321,8 @@ export const EligibilityCheckerPage: React.FC = () => {
                         <div className="flex items-center gap-1.5 font-bold mb-1">
                           {check.passed ? (
                             <CheckCircle2 className="w-4 h-4 text-nocturne shrink-0" />
+                          ) : check.passed === false ? (
+                            <XCircle className="w-4 h-4 text-wisteria shrink-0" />
                           ) : (
                             <AlertCircle className="w-4 h-4 text-wisteria shrink-0" />
                           )}
@@ -324,6 +334,7 @@ export const EligibilityCheckerPage: React.FC = () => {
                         <p className="text-[11px] text-wisteria mt-0.5">
                           <strong>Your Profile:</strong> {check.candidateValue}
                         </p>
+                        <p className="mt-1 text-[11px] text-eclipse/80">{check.notes}</p>
                       </div>
                     ))}
                   </div>

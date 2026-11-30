@@ -1,6 +1,6 @@
 from enum import Enum
 from typing import List, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 class EligibilityStatusEnum(str, Enum):
     MEETS_CRITERIA = "Meets the checked criteria"
@@ -12,7 +12,7 @@ class CandidateEligibilityInput(BaseModel):
     date_of_birth: Optional[str] = None  # YYYY-MM-DD
     category: str = "General / UR"  # General / UR, OBC-NCL, SC, ST, EWS, PwD
     qualification: str = "Bachelor of Engineering / B.Tech"
-    percentage: float = 60.0
+    percentage: Optional[float] = Field(default=None, ge=0, le=100)
     major_stream: str = "Computer Science & Engineering"
     domicile_state: str = "Karnataka"
     is_pwd: bool = False

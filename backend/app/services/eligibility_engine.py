@@ -216,18 +216,22 @@ class DeterministicEligibilityEngine:
             # ---------------------------------------------------------
             min_pct = qual_rule.min_aggregate_percentage
             if min_pct > 0:
-                pct_passed = candidate.percentage >= min_pct
-                pct_status = EligibilityStatusEnum.MEETS_CRITERIA if pct_passed else EligibilityStatusEnum.DOES_NOT_MEET
-                pct_reason = (
-                    f"Candidate aggregate score ({candidate.percentage}%) meets prescribed cut-off of {min_pct}%."
-                    if pct_passed
-                    else f"Candidate aggregate score ({candidate.percentage}%) is below the minimum mandatory cut-off of {min_pct}%."
-                )
+                percentage = candidate.percentage
+                pct_passed = None if percentage is None else percentage >= min_pct
+                if pct_passed is None:
+                    pct_status = EligibilityStatusEnum.INSUFFICIENT_DATA
+                    pct_reason = "Enter the equivalent percentage using your university's official conversion."
+                elif pct_passed:
+                    pct_status = EligibilityStatusEnum.MEETS_CRITERIA
+                    pct_reason = f"Candidate aggregate score ({percentage}%) meets prescribed cut-off of {min_pct}%."
+                else:
+                    pct_status = EligibilityStatusEnum.DOES_NOT_MEET
+                    pct_reason = f"Candidate aggregate score ({percentage}%) is below the minimum mandatory cut-off of {min_pct}%."
                 checks.append(
                     CriterionCheckDetail(
                         criterion_name="Academic Percentage Threshold",
                         required_condition=f"Minimum {min_pct}% aggregate marks in qualifying degree",
-                        candidate_value=f"{candidate.percentage}%",
+                        candidate_value=f"{percentage}%" if percentage is not None else "Percentage unavailable",
                         passed=pct_passed,
                         status=pct_status,
                         reason=pct_reason,

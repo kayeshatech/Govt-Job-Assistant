@@ -1,10 +1,11 @@
 import { ReservationCategory } from './student';
 
 export interface EligibilityQuery {
-  age: number;
+  age?: number;
+  dateOfBirth?: string;
   category: ReservationCategory;
   qualification: string;
-  percentage: number;
+  percentage: number | null;
   domicileState: string;
   isPwD: boolean;
   stream: string;
@@ -14,7 +15,7 @@ export interface EligibilityCriterionCheck {
   title: string;
   required: string;
   candidateValue: string;
-  passed: boolean;
+  passed: boolean | null;
   notes?: string;
 }
 
@@ -23,6 +24,8 @@ export interface ExamEligibilityResult {
   examTitle: string;
   conductingBody: string;
   isEligible: boolean;
+  status: string;
+  officialSourceUrl: string;
   eligibilityPercentage: number; // 0 - 100 score
   checks: EligibilityCriterionCheck[];
   ageRelaxationApplied: string;

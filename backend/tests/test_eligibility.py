@@ -121,3 +121,31 @@ def test_missing_criteria_yields_insufficient_data(client):
     data = response.json()["data"]
     assert data["is_eligible"] is False
     assert data["overall_status"] == EligibilityStatusEnum.INSUFFICIENT_DATA.value
+
+def test_batch_applies_only_configured_percentage_thresholds(client):
+    response = client.post("/api/v1/eligibility/check", json={
+        "date_of_birth": "2007-03-10",
+        "qualification": "Bachelor of Science (B.Sc)",
+        "major_stream": "CBZ",
+        "domicile_state": "Karnataka",
+        "percentage": 6.5,
+    })
+    assert response.status_code == 200
+    results = {exam["exam_code"]: exam for exam in response.json()["data"]["results"]}
+    assert results["SSC-CGL"]["is_eligible"]
+    assert all(check["criterion_name"] != "Academic Percentage Threshold" for check in results["SSC-CGL"]["checks"])
+    assert not results["UPSC-CSE"]["is_eligible"]
+
+
+def test_missing_percentage_leaves_required_threshold_undetermined(client):
+    response = client.post("/api/v1/eligibility/check/isro-scientist-sc-2026", json={
+        "age": 25,
+        "qualification": "Bachelor of Engineering / B.Tech",
+        "major_stream": "Computer Science",
+        "percentage": None,
+    })
+    assert response.status_code == 200
+    result = response.json()["data"]
+    check = next(check for check in result["checks"] if check["criterion_name"] == "Academic Percentage Threshold")
+    assert check["passed"] is None
+    assert not result["is_eligible"]
