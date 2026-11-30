@@ -8,6 +8,7 @@ import { Button } from '../components/common/Button';
 import { Badge } from '../components/common/Badge';
 import { EmptyState } from '../components/feedback/EmptyState';
 import { ROUTES } from '../config/routes';
+import { getDirectApplyUrl } from '../utils/examApply';
 
 export const SavedExamsPage: React.FC = () => {
   const { savedApplications, updateApplicationStatus, removeApplication } = useSavedExams();
@@ -159,7 +160,7 @@ export const SavedExamsPage: React.FC = () => {
                   )}
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <Link to={ROUTES.EXAM_DETAIL(app.examId)}>
                     <Button variant="outline" size="sm">
                       Exam Details
@@ -170,6 +171,15 @@ export const SavedExamsPage: React.FC = () => {
                       View Roadmap
                     </Button>
                   </Link>
+                  <a
+                    href={getDirectApplyUrl({ id: app.examId })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Button variant="primary" size="sm" rightIcon={<ExternalLink className="w-3.5 h-3.5" />}>
+                      Apply Now
+                    </Button>
+                  </a>
                 </div>
               </div>
             </Card>

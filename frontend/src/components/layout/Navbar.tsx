@@ -79,7 +79,7 @@ export const Navbar: React.FC = () => {
           {/* Logo & Application Identity */}
           <div className="flex items-center gap-3">
             <Link to={ROUTES.HOME} className="flex items-center gap-2.5 group">
-              <div className="w-9 h-9 rounded-xl bg-nocturne flex items-center justify-center text-starlight shadow-sm group-hover:bg-wisteria transition-colors border border-nocturne">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-600 flex items-center justify-center text-white shadow-sm group-hover:from-emerald-700 group-hover:to-teal-700 transition-all border border-emerald-700">
                 <span className="font-extrabold text-lg tracking-wider">G</span>
               </div>
               <div className="flex flex-col">

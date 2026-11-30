@@ -2,6 +2,7 @@ import apiClient from './client';
 import { GovernmentExam, ExamFilterCriteria } from '../types/exam';
 import { SAMPLE_EXAMS } from '../fixtures/examsData';
 import { ApiResponse } from '../types/common';
+import { getDirectApplyUrl } from '../utils/examApply';
 
 /**
  * Normalizes backend GovernmentExam response (snake_case) to frontend GovernmentExam interface (camelCase)
@@ -43,6 +44,12 @@ export function mapBackendExam(raw: any): GovernmentExam {
     mainsDate: raw.mains_date || raw.mainsDate,
     status: raw.status || 'Upcoming',
     officialWebsite: raw.official_website || raw.officialWebsite || 'https://upsc.gov.in',
+    applyUrl: getDirectApplyUrl({
+      id: raw.slug || raw.id,
+      code: raw.code,
+      applyUrl: raw.apply_url || raw.applyUrl,
+      officialWebsite: raw.official_website || raw.officialWebsite,
+    }),
     aiMatchScore: raw.ai_match_score ?? raw.aiMatchScore ?? 88,
     negativeMarking: raw.negative_marking || raw.negativeMarking || '0.33 mark deduction',
     duration: raw.duration || raw.duration_info || '120 Minutes',

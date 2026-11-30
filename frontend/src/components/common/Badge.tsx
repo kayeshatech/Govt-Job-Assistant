@@ -21,12 +21,12 @@ export const Badge: React.FC<BadgeProps> = ({
   };
 
   const variantStyles = {
-    default: 'bg-opaline/40 text-nocturne border border-opaline/60',
-    active: 'bg-nocturne text-starlight border border-nocturne',
-    accent: 'bg-wisteria/15 text-nocturne border border-wisteria/40',
-    aurora: 'bg-aurora/25 text-nocturne border border-aurora/50',
-    outline: 'bg-transparent text-nocturne border border-opaline',
-    subtle: 'bg-starlight text-wisteria border border-opaline/60',
+    default: 'bg-emerald-100/80 text-emerald-900 border border-emerald-300/70',
+    active: 'bg-gradient-to-r from-emerald-700 to-teal-600 text-white border border-emerald-700 shadow-sm',
+    accent: 'bg-teal-100/80 text-teal-900 border border-teal-300/70',
+    aurora: 'bg-lime-100/90 text-emerald-950 border border-lime-400/70',
+    outline: 'bg-white/70 text-nocturne border border-emerald-400/70',
+    subtle: 'bg-starlight text-wisteria border border-emerald-300/70',
   };
 
   return (

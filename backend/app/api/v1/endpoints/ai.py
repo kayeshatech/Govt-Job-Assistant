@@ -167,10 +167,12 @@ def get_ai_and_gemini_status():
                 )
                 if models_res.status_code == 200:
                     models_data = models_res.json().get("models", [])
+                    excluded_tokens = ("tts", "image", "audio", "robotics", "computer-use", "embedding", "aqa")
                     available_models = [
                         m["name"].replace("models/", "")
                         for m in models_data
                         if "generateContent" in m.get("supportedGenerationMethods", [])
+                        and not any(tok in m["name"].lower() for tok in excluded_tokens)
                     ]
         except Exception as e:
             available_models = []
@@ -215,8 +217,8 @@ def get_ai_and_gemini_status():
                             "message": f"Google Gemini is connected and returning data successfully using model '{model_name}'!",
                         }
                         break
-                    elif res.status_code == 404:
-                        continue  # Try next model
+                    elif res.status_code in (400, 404):
+                        continue  # Try next text-capable model
                     else:
                         live_test = {
                             "status": "API_ERROR",

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar, FileText, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Calendar, FileText, CheckCircle2, ArrowRight, ExternalLink } from 'lucide-react';
 import { RecruitmentNotification } from '../../types/notification';
 import { Badge } from '../common/Badge';
 import { Card } from '../common/Card';
@@ -73,13 +73,24 @@ export const NotificationCard: React.FC<NotificationCardProps> = ({ notification
           <Calendar className="w-3.5 h-3.5" />
           <span>Deadline: <strong className="text-eclipse">{notification.applicationDeadline}</strong></span>
         </div>
-        <Link
-          to={ROUTES.NOTIFICATION_DETAIL(notification.id)}
-          className="inline-flex items-center gap-1 text-xs font-bold text-nocturne hover:text-wisteria transition-colors group"
-        >
-          <span>View Notice</span>
-          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link
+            to={ROUTES.NOTIFICATION_DETAIL(notification.id)}
+            className="inline-flex items-center gap-1 text-xs font-bold text-nocturne hover:text-wisteria transition-colors group"
+          >
+            <span>View Notice</span>
+            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+          </Link>
+          <a
+            href={notification.officialPortal}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition-colors shadow-sm"
+          >
+            <span>Apply</span>
+            <ExternalLink className="w-3 h-3" />
+          </a>
+        </div>
       </div>
     </Card>
   );

@@ -11,35 +11,68 @@ export const Footer: React.FC = () => {
     dbStatus: string;
     latency?: number;
     provider?: string;
+    waking?: boolean;
   } | null>(null);
 
-  useEffect(() => {
-    let isMounted = true;
-    apiClient
-      .get('/health')
-      .then((res) => {
-        if (isMounted && res.data) {
+  const checkHealth = React.useCallback(async (isMountedRef?: { current: boolean }) => {
+    const maxAttempts = 3;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      if (isMountedRef && !isMountedRef.current) return;
+      if (attempt > 1) {
+        setHealth((prev) => ({
+          status: 'waking',
+          dbStatus: prev?.dbStatus || 'connecting',
+          waking: true,
+        }));
+      }
+      try {
+        const res = await apiClient.get('/health', { timeout: 45000 });
+        if (isMountedRef && !isMountedRef.current) return;
+        if (res.data) {
           setHealth({
             status: res.data.status || 'online',
             dbStatus: res.data.database?.status || 'connected',
             latency: res.data.database?.latency_ms ?? 0,
             provider: res.data.database?.provider || 'Supabase PostgreSQL',
+            waking: false,
           });
+          return;
         }
-      })
-      .catch(() => {
-        if (isMounted) {
-          setHealth({
-            status: 'offline',
-            dbStatus: 'disconnected',
-            latency: 0,
-          });
+      } catch {
+        if (attempt < maxAttempts) {
+          await new Promise((resolve) => setTimeout(resolve, 2500));
         }
+      }
+    }
+    if (!isMountedRef || isMountedRef.current) {
+      setHealth({
+        status: 'offline',
+        dbStatus: 'unreachable',
+        latency: 0,
+        waking: false,
       });
-    return () => {
-      isMounted = false;
-    };
+    }
   }, []);
+
+  useEffect(() => {
+    const isMountedRef = { current: true };
+    checkHealth(isMountedRef);
+
+    // Re-check periodically in case Render cold start completed later
+    const interval = window.setInterval(() => {
+      setHealth((current) => {
+        if (!current || current.status !== 'online' || current.dbStatus !== 'connected') {
+          checkHealth(isMountedRef);
+        }
+        return current;
+      });
+    }, 30000);
+
+    return () => {
+      isMountedRef.current = false;
+      window.clearInterval(interval);
+    };
+  }, [checkHealth]);
   return (
     <footer className="bg-eclipse text-starlight border-t border-wisteria/40 pt-12 pb-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -184,7 +217,15 @@ export const Footer: React.FC = () => {
           <p>© {new Date().getFullYear()} {APP_CONFIG.name}. All rights reserved.</p>
 
           {/* Live System Health Pill */}
-          <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-nocturne border border-wisteria/40 text-[11px] font-medium shadow-sm">
+          <button
+            type="button"
+            onClick={() => {
+              setHealth({ status: 'waking', dbStatus: 'checking', waking: true });
+              checkHealth();
+            }}
+            title="Click to re-check backend API and database connection"
+            className="flex items-center gap-2 px-3 py-1 rounded-full bg-nocturne border border-wisteria/40 hover:border-aurora/60 transition-colors text-[11px] font-medium shadow-sm cursor-pointer"
+          >
             <span
               className={`w-2 h-2 rounded-full ${
                 health?.status === 'online'
@@ -195,16 +236,34 @@ export const Footer: React.FC = () => {
               }`}
             />
             <span className="text-starlight font-semibold">
-              {health ? (health.status === 'online' ? 'API Online' : 'API Offline') : 'Checking API...'}
+              {!health
+                ? 'Checking API...'
+                : health.status === 'online'
+                ? 'API Online'
+                : health.status === 'waking'
+                ? 'Waking API...'
+                : health.status === 'degraded'
+                ? 'API Degraded'
+                : 'API Offline'}
             </span>
             <span className="text-wisteria/60">•</span>
-            <span className={health?.dbStatus === 'connected' ? 'text-aurora' : 'text-rose-400'}>
+            <span
+              className={
+                health?.dbStatus === 'connected'
+                  ? 'text-aurora'
+                  : !health || health.status === 'waking'
+                  ? 'text-amber-300'
+                  : 'text-rose-400'
+              }
+            >
               Database:{' '}
               {health?.dbStatus === 'connected'
                 ? `Connected (${health.latency || 0}ms)`
-                : health?.dbStatus || 'Checking...'}
+                : !health || health.status === 'waking'
+                ? 'Connecting...'
+                : health.dbStatus || 'disconnected'}
             </span>
-          </div>
+          </button>
 
           <p className="font-mono text-[11px]">{APP_CONFIG.version}</p>
         </div>

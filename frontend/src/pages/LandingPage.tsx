@@ -160,18 +160,20 @@ export const LandingPage: React.FC = () => {
         {/* Highlight Stats Strip */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-12 max-w-5xl mx-auto">
           {[
-            { label: 'Central & State Exams', value: '45+', icon: Award },
-            { label: 'Monitored Portals', value: '42 Portals', icon: Shield },
-            { label: 'Active Vacancies', value: '38,000+', icon: Users },
-            { label: 'Eligibility Screener', value: '100% Free', icon: CheckCircle2 },
+            { label: 'Central & State Exams', value: '45+', icon: Award, accent: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+            { label: 'Monitored Portals', value: '42 Portals', icon: Shield, accent: 'bg-teal-100 text-teal-700 border-teal-200' },
+            { label: 'Active Vacancies', value: '38,000+', icon: Users, accent: 'bg-lime-100 text-lime-800 border-lime-200' },
+            { label: 'Eligibility Screener', value: '100% Free', icon: CheckCircle2, accent: 'bg-cyan-100 text-cyan-800 border-cyan-200' },
           ].map((stat, idx) => {
             const Icon = stat.icon;
             return (
               <div
                 key={idx}
-                className="p-4 rounded-xl bg-starlight border border-opaline/70 shadow-sm text-center"
+                className="p-4 rounded-xl bg-white/90 border border-emerald-200/80 shadow-sm hover:shadow-card transition-all text-center"
               >
-                <Icon className="w-5 h-5 text-wisteria mx-auto mb-1.5" />
+                <div className={`w-9 h-9 rounded-lg border mx-auto mb-2 flex items-center justify-center ${stat.accent}`}>
+                  <Icon className="w-5 h-5" />
+                </div>
                 <span className="block text-xl sm:text-2xl font-black text-nocturne">{stat.value}</span>
                 <span className="text-xs text-wisteria font-medium">{stat.label}</span>
               </div>
@@ -196,19 +198,30 @@ export const LandingPage: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {APP_CONFIG.examCategories.map((cat) => (
-            <Link
-              key={cat.id}
-              to={`${ROUTES.EXAMS}?category=${encodeURIComponent(cat.name)}`}
-              className="p-5 rounded-xl bg-starlight border border-opaline/70 hover:border-wisteria/60 hover:shadow-card transition-all group block"
-            >
-              <div className="w-9 h-9 rounded-lg bg-opaline/30 flex items-center justify-center text-nocturne mb-3 group-hover:bg-nocturne group-hover:text-starlight transition-colors">
-                <Layers className="w-5 h-5" />
-              </div>
-              <h3 className="text-sm font-bold text-nocturne mb-1 leading-snug">{cat.name}</h3>
-              <p className="text-xs text-wisteria font-medium">{cat.code}</p>
-            </Link>
-          ))}
+          {APP_CONFIG.examCategories.map((cat, idx) => {
+            const tileColors = [
+              'bg-emerald-100 text-emerald-700 group-hover:bg-emerald-600',
+              'bg-teal-100 text-teal-700 group-hover:bg-teal-600',
+              'bg-lime-100 text-lime-800 group-hover:bg-lime-600',
+              'bg-cyan-100 text-cyan-800 group-hover:bg-cyan-600',
+              'bg-green-100 text-green-700 group-hover:bg-green-600',
+              'bg-amber-100 text-amber-800 group-hover:bg-amber-600',
+              'bg-sky-100 text-sky-800 group-hover:bg-sky-600',
+            ];
+            return (
+              <Link
+                key={cat.id}
+                to={`${ROUTES.EXAMS}?category=${encodeURIComponent(cat.name)}`}
+                className="p-5 rounded-xl bg-white/90 border border-emerald-200/80 hover:border-emerald-500/70 hover:shadow-card transition-all group block"
+              >
+                <div className={`w-9 h-9 rounded-lg flex items-center justify-center mb-3 group-hover:text-white transition-colors ${tileColors[idx % tileColors.length]}`}>
+                  <Layers className="w-5 h-5" />
+                </div>
+                <h3 className="text-sm font-bold text-nocturne mb-1 leading-snug">{cat.name}</h3>
+                <p className="text-xs text-wisteria font-medium">{cat.code}</p>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
@@ -249,9 +262,17 @@ export const LandingPage: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {benefits.map((b, idx) => {
               const Icon = b.icon;
+              const iconGradients = [
+                'from-emerald-600 to-green-500',
+                'from-teal-600 to-emerald-500',
+                'from-lime-600 to-emerald-500',
+                'from-cyan-600 to-teal-500',
+                'from-green-700 to-teal-500',
+                'from-emerald-700 to-lime-500',
+              ];
               return (
                 <Card key={idx} variant="default" className="p-6">
-                  <div className="w-10 h-10 rounded-xl bg-nocturne text-starlight flex items-center justify-center mb-4">
+                  <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${iconGradients[idx % iconGradients.length]} text-white flex items-center justify-center mb-4 shadow-sm`}>
                     <Icon className="w-5 h-5" />
                   </div>
                   <h3 className="text-base font-bold text-nocturne mb-2">{b.title}</h3>

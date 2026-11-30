@@ -27,7 +27,7 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: CORS_ORIGINS
-        value: '["https://govexa.vercel.app", "http://localhost:5173", "http://127.0.0.1:5173"]'
+        value: '["https://govt-job-assistant.vercel.app", "https://govexa.vercel.app", "http://localhost:5173", "http://127.0.0.1:5173"]'
 
   - type: worker
     name: govexa-watchdog-worker

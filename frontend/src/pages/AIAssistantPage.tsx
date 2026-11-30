@@ -344,13 +344,13 @@ export const AIAssistantPage: React.FC = () => {
                           <span
                             className={`inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-semibold ${
                               msg.provider.toLowerCase().includes('gemini')
-                                ? 'bg-indigo-100 text-indigo-700 border border-indigo-200'
-                                : 'bg-wisteria/10 text-wisteria border border-wisteria/20'
+                                ? 'bg-teal-100 text-teal-800 border border-teal-300'
+                                : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                             }`}
                           >
                             {msg.provider.toLowerCase().includes('gemini') ? (
                               <>
-                                <Sparkles className="w-2.5 h-2.5 text-indigo-600" />
+                                <Sparkles className="w-2.5 h-2.5 text-teal-600" />
                                 <span>Gemini 1.5 Flash</span>
                               </>
                             ) : (

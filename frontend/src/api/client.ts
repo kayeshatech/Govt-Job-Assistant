@@ -1,8 +1,15 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
+const normalizeApiBaseUrl = (rawUrl: string): string => {
+  const trimmed = rawUrl.trim().replace(/\/+$/, '');
+  if (!trimmed) return trimmed;
+  if (trimmed.endsWith('/api/v1')) return trimmed;
+  return `${trimmed}/api/v1`;
+};
+
 const getBaseUrl = (): string => {
-  if (import.meta.env.VITE_API_BASE_URL) return import.meta.env.VITE_API_BASE_URL;
-  if (import.meta.env.VITE_API_URL) return import.meta.env.VITE_API_URL;
+  if (import.meta.env.VITE_API_BASE_URL) return normalizeApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
+  if (import.meta.env.VITE_API_URL) return normalizeApiBaseUrl(import.meta.env.VITE_API_URL);
   if (import.meta.env.PROD || (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1')) {
     return 'https://govt-job-assistant.onrender.com/api/v1';
   }
@@ -19,7 +26,8 @@ const BASE_URL = getBaseUrl();
 
 export const apiClient = axios.create({
   baseURL: BASE_URL,
-  timeout: 10000,
+  // Allow enough time for Render free-tier cold starts (~25-45s)
+  timeout: 45000,
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',
