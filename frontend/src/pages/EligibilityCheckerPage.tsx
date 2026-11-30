@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { eligibilityService } from '../api/eligibilityService';
+import { screenDemoProfile } from '../fixtures/eligibilityDemo';
 import { EligibilityQuery, ExamEligibilityResult } from '../types/eligibility';
 import { ReservationCategory, StudentProfile } from '../types/student';
 import { ROUTES } from '../config/routes';
@@ -41,6 +42,8 @@ export const EligibilityCheckerPage: React.FC = () => {
   const [screenedCategory, setScreenedCategory] = useState<ReservationCategory>();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const [demoMode, setDemoMode] = useState(true);
+  const [screenedInDemo, setScreenedInDemo] = useState(false);
 
   useEffect(() => {
     setQuery(queryFromProfile(user));
@@ -92,8 +95,9 @@ export const EligibilityCheckerPage: React.FC = () => {
     setScreenedCategory(undefined);
     setResults([]);
     try {
-      const res = await eligibilityService.checkEligibility(query);
-      setResults(res.data);
+      const data = demoMode ? screenDemoProfile(query) : (await eligibilityService.checkEligibility(query)).data;
+      setResults(data);
+      setScreenedInDemo(demoMode);
       setScreenedCategory(query.category);
     } catch {
       setError('Eligibility results could not be loaded. Try again.');
@@ -212,6 +216,16 @@ export const EligibilityCheckerPage: React.FC = () => {
                 </label>
               </div>
 
+              <label className="flex items-center gap-2 text-xs text-nocturne">
+                <input
+                  type="checkbox"
+                  checked={demoMode}
+                  disabled={isLoading}
+                  onChange={(event) => setDemoMode(event.target.checked)}
+                />
+                Use demo rule snapshot
+              </label>
+
               <Button
                 type="submit"
                 variant="primary"
@@ -248,8 +262,11 @@ export const EligibilityCheckerPage: React.FC = () => {
                 Screening Summary
               </span>
               <span className="text-base font-black text-nocturne mt-0.5 block">
-                Eligible for <strong className="text-nocturne underline">{eligibleCount}</strong> out of {results.length} Examinations
+                {screenedInDemo ? 'Meets demo criteria for ' : 'Eligible for '}<strong className="text-nocturne underline">{eligibleCount}</strong> out of {results.length} Examinations
               </span>
+              {screenedInDemo && (
+                <p className="mt-1 text-xs text-eclipse">Demo snapshot · 2026 age and degree checks for three exam routes</p>
+              )}
             </div>
             <Badge variant="active" size="md">
               {screenedCategory}
