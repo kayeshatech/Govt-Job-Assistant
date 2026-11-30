@@ -340,18 +340,12 @@ class GeminiLLMProvider(BaseLLMProvider):
     sanitized logging, and rate limiting backoff.
     """
 
-    def __init__(self, api_key: str, model_name: str = "gemini-2.0-flash"):
+    def __init__(self, api_key: str, model_name: str = settings.GEMINI_MODEL):
         self.api_key = api_key
-        self.model_name = model_name or "gemini-2.0-flash"
+        self.model_name = model_name or settings.GEMINI_MODEL
         self.base_url = "https://generativelanguage.googleapis.com/v1beta"
         self.fallback = DeterministicFallbackProvider()
-        self.candidate_models = [
-            self.model_name,
-            "gemini-2.0-flash",
-            "gemini-1.5-flash-latest",
-            "gemini-2.5-flash",
-            "gemini-pro",
-        ]
+        self.candidate_models = list(dict.fromkeys([self.model_name, "gemini-3.5-flash-lite"]))
 
     def generate_text(
         self,
@@ -376,10 +370,10 @@ class GeminiLLMProvider(BaseLLMProvider):
 
         start_time = time.time()
         # Try configured model, and on 404 cycle through candidate models
-        models_to_try = [self.model_name] + [m for m in self.candidate_models if m != self.model_name]
+        models_to_try = self.candidate_models
 
         for model_to_use in models_to_try:
-            url = f"{self.base_url}/models/{model_to_use}:generateContent?key={self.api_key}"
+            url = f"{self.base_url}/models/{model_to_use}:generateContent"
             for attempt in range(2):
                 try:
                     with httpx.Client(timeout=settings.LLM_TIMEOUT_SECONDS) as client:
@@ -390,7 +384,9 @@ class GeminiLLMProvider(BaseLLMProvider):
                             if candidates:
                                 content = candidates[0].get("content", {})
                                 parts = content.get("parts", [])
-                                text = parts[0].get("text", "") if parts else ""
+                                text = "".join(part.get("text", "") for part in parts if not part.get("thought")).strip()
+                                if not text:
+                                    break
                                 usage = data.get("usageMetadata", {})
                                 prompt_tokens = usage.get("promptTokenCount", len(prompt.split()))
                                 comp_tokens = usage.get("candidatesTokenCount", len(text.split()))
@@ -413,11 +409,11 @@ class GeminiLLMProvider(BaseLLMProvider):
                             logger.info(f"Model {model_to_use} returned 404, trying next candidate model...")
                             break
                         else:
-                            logger.warning(f"Gemini API returned status {resp.status_code}: {resp.text[:200]}")
-                            break
+                            logger.warning("Gemini API returned HTTP %s", resp.status_code)
+                            return self.fallback.generate_text(prompt, system_instruction, temperature, max_tokens)
                 except Exception as e:
-                    logger.warning(f"Gemini request for model {model_to_use} failed: {e}")
-                    time.sleep(0.5)
+                    logger.warning("Gemini request for %s failed (%s)", model_to_use, type(e).__name__)
+                    return self.fallback.generate_text(prompt, system_instruction, temperature, max_tokens)
 
         # Fallback if cloud request fails
         logger.info("Falling back to deterministic rule engine")

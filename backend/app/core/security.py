@@ -1,3 +1,4 @@
+from functools import lru_cache
 from datetime import datetime, timezone, timedelta
 from typing import Optional, Dict, Any, List
 import jwt
@@ -13,6 +14,11 @@ class AuthenticatedUser(BaseModel):
     is_admin: bool = False
     raw_claims: Dict[str, Any] = {}
 
+@lru_cache
+def supabase_jwks(issuer: str) -> jwt.PyJWKClient:
+    return jwt.PyJWKClient(f"{issuer}/.well-known/jwks.json", timeout=5)
+
+
 def verify_jwt_token(token: str) -> AuthenticatedUser:
     """
     Cryptographically verify Supabase JWT token and extract authenticated claims.
@@ -24,33 +30,25 @@ def verify_jwt_token(token: str) -> AuthenticatedUser:
         headers={"WWW-Authenticate": "Bearer"},
     )
     
-    # Handle development bypass tokens for isolated mock testing
-    if settings.ENVIRONMENT != "production":
-        if token == "demo_jwt_aspirant_session":
-            return AuthenticatedUser(
-                id="aspirant-2026-demo",
-                email="priya.sharma@aspirant.in",
-                role="student",
-                is_admin=False,
-                raw_claims={"sub": "aspirant-2026-demo", "email": "priya.sharma@aspirant.in", "role": "student"},
-            )
-        elif token == "demo_jwt_admin_session":
-            return AuthenticatedUser(
-                id="admin-2026-super",
-                email="admin@govexa.gov.in",
-                role="admin",
-                is_admin=True,
-                raw_claims={"sub": "admin-2026-super", "email": "admin@govexa.gov.in", "role": "admin"},
-            )
-
     try:
-        # Decode and verify Supabase JWT signature
-        payload = jwt.decode(
-            token,
-            settings.SUPABASE_JWT_SECRET,
-            algorithms=[settings.SUPABASE_JWT_ALGORITHM],
-            options={"verify_aud": False},  # Supabase aud defaults to 'authenticated'
-        )
+        issuer = f"{settings.SUPABASE_URL.rstrip('/')}/auth/v1" if settings.SUPABASE_URL else None
+        algorithm = jwt.get_unverified_header(token).get("alg")
+        is_production = settings.ENVIRONMENT == "production"
+        if algorithm in ("ES256", "RS256") and issuer:
+            key = supabase_jwks(issuer).get_signing_key_from_jwt(token).key
+            payload = jwt.decode(token, key, algorithms=[algorithm], audience="authenticated", issuer=issuer,
+                                 options={"require": ["exp"]})
+        elif algorithm == settings.SUPABASE_JWT_ALGORITHM == "HS256":
+            if is_production and (not issuer or settings.SUPABASE_JWT_SECRET.startswith("govexa-super-secret")):
+                raise credentials_exception
+            payload = jwt.decode(
+                token, settings.SUPABASE_JWT_SECRET, algorithms=["HS256"],
+                audience="authenticated" if is_production else None,
+                issuer=issuer if is_production else None,
+                options={"verify_aud": is_production, "require": ["exp"]},
+            )
+        else:
+            raise credentials_exception
 
         user_id: Optional[str] = payload.get("sub")
         email: Optional[str] = payload.get("email")

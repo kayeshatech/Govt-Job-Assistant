@@ -51,7 +51,7 @@ export const notificationService = {
         ? response.data
         : [];
 
-      if (rawList.length > 0) {
+      if (Array.isArray(rawData?.items) || Array.isArray(rawData) || Array.isArray(response.data)) {
         const mapped = rawList.map(mapBackendNotification);
         return {
           data: mapped,
@@ -62,6 +62,7 @@ export const notificationService = {
       }
       throw new Error('No items returned from API');
     } catch {
+      if (!import.meta.env.DEV || import.meta.env.VITE_ENABLE_MOCK_FALLBACK !== 'true') return { data: [], success: false };
       let filtered = [...SAMPLE_NOTIFICATIONS];
       if (status && status !== 'all') {
         filtered = filtered.filter((n) => n.status.toLowerCase() === status.toLowerCase());
@@ -91,6 +92,7 @@ export const notificationService = {
       }
       throw new Error('Notification not found');
     } catch {
+      if (!import.meta.env.DEV || import.meta.env.VITE_ENABLE_MOCK_FALLBACK !== 'true') return { data: null, success: false };
       const found = SAMPLE_NOTIFICATIONS.find((n) => n.id === id) || null;
       return {
         data: found,

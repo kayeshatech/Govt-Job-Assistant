@@ -47,7 +47,7 @@ export const ExamCard: React.FC<ExamCardProps> = ({ exam }) => {
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              toggleSaveExam(exam.id, exam.title, exam.conductingBody);
+              toggleSaveExam(exam.id);
             }}
             className={`p-1.5 rounded-lg transition-colors ${
               saved

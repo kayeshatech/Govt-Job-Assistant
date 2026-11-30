@@ -1,4 +1,4 @@
-from typing import List, Dict, Any, Optional
+from typing import Literal, List, Dict, Any, Optional
 from pydantic import BaseModel, Field
 
 class RAGQueryRequest(BaseModel):
@@ -16,10 +16,15 @@ class RAGQueryResponse(BaseModel):
     latency_ms: int
 
 
+class ChatTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=4000)
+
+
 class ChatMessageRequest(BaseModel):
-    query: str
+    query: str = Field(min_length=1, max_length=4000, pattern=r"\S")
     exam_code: Optional[str] = None
-    conversation_history: Optional[List[Dict[str, str]]] = None
+    conversation_history: List[ChatTurn] = Field(default_factory=list, max_length=10)
 
 
 class ChatMessageResponse(BaseModel):

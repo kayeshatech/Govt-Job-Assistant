@@ -36,7 +36,6 @@ import { notificationService } from '../api/notificationService';
 import { preparationService, PerformanceSummary, ProductivityStatus } from '../api/preparationService';
 import { GovernmentExam } from '../types/exam';
 import { RecruitmentNotification } from '../types/notification';
-import { MockTestResult, DailyStudyTask } from '../types/preparation';
 import { ROUTES } from '../config/routes';
 import { Card } from '../components/common/Card';
 import { Badge } from '../components/common/Badge';
@@ -52,8 +51,6 @@ export const DashboardPage: React.FC = () => {
 
   const [matchingExams, setMatchingExams] = useState<GovernmentExam[]>([]);
   const [notifications, setNotifications] = useState<RecruitmentNotification[]>([]);
-  const [mockTests, setMockTests] = useState<MockTestResult[]>([]);
-  const [dailyTasks, setDailyTasks] = useState<DailyStudyTask[]>([]);
   const [performance, setPerformance] = useState<PerformanceSummary | null>(null);
   const [productivity, setProductivity] = useState<ProductivityStatus | null>(null);
   const [isGeneratingMistakeTest, setIsGeneratingMistakeTest] = useState(false);
@@ -63,19 +60,15 @@ export const DashboardPage: React.FC = () => {
     const loadDashboardData = async () => {
       setIsLoading(true);
       try {
-        const [examsRes, notifsRes, mocksRes, tasksRes, perfRes, prodRes] = await Promise.all([
+        const [examsRes, notifsRes, perfRes, prodRes] = await Promise.all([
           examService.getExams(),
           notificationService.getNotifications(),
-          preparationService.getMockTestResults(),
-          preparationService.getDailyTasks(),
           preparationService.getPerformanceSummary(),
           preparationService.getProductivityStatus(),
         ]);
 
         setMatchingExams(examsRes.data.slice(0, 3));
         setNotifications(notifsRes.data.slice(0, 4));
-        setMockTests(mocksRes.data);
-        setDailyTasks(tasksRes.data);
         setPerformance(perfRes);
         setProductivity(prodRes);
       } catch (err) {
@@ -87,16 +80,6 @@ export const DashboardPage: React.FC = () => {
 
     loadDashboardData();
   }, []);
-
-  const toggleTask = (taskId: string) => {
-    setDailyTasks((prev) =>
-      prev.map((t) =>
-        t.id === taskId
-          ? { ...t, status: t.status === 'completed' ? 'pending' : 'completed' }
-          : t
-      )
-    );
-  };
 
   const handleLaunchMistakeTest = async () => {
     setIsGeneratingMistakeTest(true);
@@ -110,16 +93,11 @@ export const DashboardPage: React.FC = () => {
     }
   };
 
-  const completedTasksCount = dailyTasks.filter((t) => t.status === 'completed').length;
-  const taskProgress = dailyTasks.length > 0 ? Math.round((completedTasksCount / dailyTasks.length) * 100) : 0;
-
-  // Chart data formatted strictly with approved colors
-  const chartData = mockTests.map((m) => ({
-    name: m.examCode,
-    score: m.score,
-    accuracy: m.accuracyPercentage,
-    percentile: m.percentileRank,
-  }));
+  const chartData = performance?.recent_attempts ?? [];
+  const now = Date.now();
+  const deadlines = notifications
+    .filter((notice) => new Date(notice.applicationDeadline).getTime() > now)
+    .sort((a, b) => a.applicationDeadline.localeCompare(b.applicationDeadline));
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-8 max-w-7xl mx-auto">
@@ -138,7 +116,7 @@ export const DashboardPage: React.FC = () => {
             Welcome back, {user?.fullName || 'Aspirant'}!
           </h1>
           <p className="text-xs sm:text-sm text-eclipse/80 mt-1">
-            Tracking {user?.targetCategories?.join(', ') || 'Civil Services & State Exams'} • Domicile: {user?.domicileState}
+            {[user?.targetCategories.join(', '), user?.domicileState].filter(Boolean).join(' • ')}
           </p>
         </div>
 
@@ -170,10 +148,10 @@ export const DashboardPage: React.FC = () => {
               Study Streak
             </span>
             <span className="text-2xl font-black text-nocturne mt-0.5 block">
-              {productivity?.current_streak_days || 14} Days
+              {productivity?.current_streak_days ?? 0} Days
             </span>
             <span className="text-[11px] text-eclipse font-medium">
-              Completed: {productivity?.completed_hours || 4.5}h today
+              Completed: {productivity?.completed_hours ?? 0}h today
             </span>
           </div>
           <div className="w-10 h-10 rounded-xl bg-opaline/30 flex items-center justify-center text-wisteria">
@@ -202,10 +180,10 @@ export const DashboardPage: React.FC = () => {
               Mock Accuracy
             </span>
             <span className="text-2xl font-black text-nocturne mt-0.5 block">
-              {performance?.overall_average_accuracy || 82.4}%
+              {performance?.average_accuracy_percentage ?? 0}%
             </span>
             <span className="text-[11px] text-eclipse font-medium">
-              {performance?.total_tests_taken || 3} tests scored
+              {performance?.total_tests_taken ?? 0} tests scored
             </span>
           </div>
           <div className="w-10 h-10 rounded-xl bg-opaline/30 flex items-center justify-center text-nocturne">
@@ -219,7 +197,7 @@ export const DashboardPage: React.FC = () => {
               Mistake Notebook
             </span>
             <span className="text-2xl font-black text-nocturne mt-0.5 block">
-              {performance?.unresolved_mistakes_count ?? 2} Saved
+              {performance?.unresolved_mistakes_count ?? 0} Saved
             </span>
             <span className="text-[11px] text-wisteria font-medium">Needs remediation</span>
           </div>
@@ -294,7 +272,7 @@ export const DashboardPage: React.FC = () => {
             <ShieldCheck className="w-4 h-4 text-wisteria flex-shrink-0 mt-0.5" />
             <p>
               <strong>AI Diagnostic Feedback: </strong>
-              {performance.ai_diagnostic_feedback}
+              {performance.ai_feedback}
             </p>
           </div>
         </Card>
@@ -310,46 +288,8 @@ export const DashboardPage: React.FC = () => {
                 <Clock className="w-4 h-4 text-wisteria" />
                 <h2 className="text-sm font-bold text-nocturne">Today's Study Plan</h2>
               </div>
-              <Badge variant="active" size="sm">
-                {taskProgress}% Done
-              </Badge>
             </div>
-
-            {/* Task list with checkboxes */}
-            <div className="space-y-2.5 my-2">
-              {dailyTasks.map((task) => {
-                const isDone = task.status === 'completed';
-                return (
-                  <div
-                    key={task.id}
-                    onClick={() => toggleTask(task.id)}
-                    className={`p-3 rounded-lg border transition-all cursor-pointer flex items-start gap-3 ${
-                      isDone
-                        ? 'bg-opaline/20 border-opaline/60 line-through opacity-75'
-                        : 'bg-starlight border-opaline/80 hover:border-wisteria'
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={isDone}
-                      onChange={() => {}}
-                      className="mt-0.5 rounded border-opaline text-nocturne focus:ring-wisteria"
-                    />
-                    <div className="flex-1">
-                      <span className="block text-xs font-bold text-nocturne leading-tight">
-                        {task.subject}
-                      </span>
-                      <span className="block text-[11px] text-eclipse/80 mt-0.5 leading-snug">
-                        {task.topic}
-                      </span>
-                      <span className="inline-block text-[10px] text-wisteria font-semibold mt-1">
-                        ⏱ {task.durationMinutes} Mins
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <p className="py-3 text-xs text-wisteria">No study tasks scheduled.</p>
           </div>
 
           <div className="pt-3 border-t border-opaline/60">
@@ -375,11 +315,11 @@ export const DashboardPage: React.FC = () => {
             </div>
 
             {/* Recharts strictly adhering to the 6 approved colors */}
-            <div className="h-64 w-full">
+            {chartData.length > 0 ? <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#CDC4DC" strokeOpacity={0.6} />
-                  <XAxis dataKey="name" stroke="#6E5A88" fontSize={11} tickLine={false} />
+                  <XAxis dataKey="exam_code" stroke="#6E5A88" fontSize={11} tickLine={false} />
                   <YAxis stroke="#6E5A88" fontSize={11} tickLine={false} />
                   <Tooltip
                     contentStyle={{
@@ -391,10 +331,10 @@ export const DashboardPage: React.FC = () => {
                     }}
                   />
                   <Bar dataKey="score" fill="#2A2550" radius={[4, 4, 0, 0]} name="Score" />
-                  <Bar dataKey="accuracy" fill="#6E5A88" radius={[4, 4, 0, 0]} name="Accuracy %" />
+                  <Bar dataKey="accuracy_percentage" fill="#6E5A88" radius={[4, 4, 0, 0]} name="Accuracy %" />
                 </BarChart>
               </ResponsiveContainer>
-            </div>
+            </div> : <p className="py-8 text-xs text-wisteria">No test attempts recorded.</p>}
           </div>
 
           <div className="flex items-center justify-between pt-3 border-t border-opaline/60 text-xs">
@@ -490,44 +430,20 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           <div className="space-y-3">
-            {[
-              {
-                title: 'UPSC CSE 2026 Application Closing',
-                deadline: '2026-03-05',
-                days: 9,
-                portal: 'upsconline.nic.in',
-              },
-              {
-                title: 'ISRO ICRB Scientist "SC" Registration',
-                deadline: '2026-04-10',
-                days: 45,
-                portal: 'isro.gov.in',
-              },
-              {
-                title: 'KSET / UGC-NET 2026 Form Submission',
-                deadline: '2026-05-18',
-                days: 83,
-                portal: 'cetonline.karnataka.gov.in',
-              },
-              {
-                title: 'SSC CGL 2026 Annual Cycle Opens',
-                deadline: '2026-07-15',
-                days: 141,
-                portal: 'ssc.gov.in',
-              },
-            ].map((item, idx) => (
+            {deadlines.length === 0 && <p className="text-xs text-wisteria">No upcoming deadlines.</p>}
+            {deadlines.map((notice) => (
               <div
-                key={idx}
+                key={notice.id}
                 className="p-3 rounded-lg border border-opaline/60 flex items-center justify-between gap-3"
               >
                 <div>
-                  <h4 className="text-xs font-bold text-nocturne leading-tight">{item.title}</h4>
+                  <h4 className="text-xs font-bold text-nocturne leading-tight">{notice.title}</h4>
                   <p className="text-[11px] text-wisteria mt-0.5">
-                    Deadline: <strong>{item.deadline}</strong> • {item.portal}
+                    Deadline: <strong>{notice.applicationDeadline}</strong> • {notice.agency}
                   </p>
                 </div>
                 <span className="shrink-0 text-xs font-bold px-2.5 py-1 rounded bg-nocturne text-starlight">
-                  {item.days}d Left
+                  {Math.ceil((new Date(notice.applicationDeadline).getTime() - now) / 86400000)}d Left
                 </span>
               </div>
             ))}

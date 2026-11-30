@@ -23,13 +23,6 @@ from app.models.notification import (
 from app.models.monitoring import OfficialSource
 from app.models.rag import DocumentKnowledgeBase, DocumentChunk
 from app.models.preparation import QuestionBank, MockTest
-from app.models.student import (
-    StudentProfile,
-    StudentPreference,
-    SavedExam,
-    StudyPlan,
-    DailyStudyTask,
-)
 from app.models.community import (
     StudyGroup,
     GroupDiscussionMessage,
@@ -585,448 +578,401 @@ def seed_database(db: Session) -> None:
 
     db.commit()
 
-    # 5. Seed Demo Student Profile & Saved Exam
-    demo_student_id = "aspirant-2026-demo"
-    existing_student = db.query(StudentProfile).filter(StudentProfile.id == demo_student_id).first()
-    if not existing_student:
-        student = StudentProfile(
-            id=demo_student_id,
-            email="priya.sharma@aspirant.in",
-            full_name="Priya Sharma",
-            date_of_birth="2001-08-15",
-            age=24,
-            gender="Female",
-            category="General / UR",
-            domicile_state="Karnataka",
-            is_pwd=False,
-            education_level="Bachelor of Engineering / B.Tech",
-            major_stream="Computer Science & Engineering",
-            graduation_year=2024,
-            graduation_percentage=74.5,
-            preferred_daily_study_hours=6,
-            is_onboarded=True,
-            role="student",
-        )
-        db.add(student)
-        db.flush()
+    # 7. Seed Official Sources in Administrative Registry
+    official_sources_data = [
+        {
+            "authority_code": "UPSC",
+            "authority_name": "Union Public Service Commission",
+            "official_domain": "upsc.gov.in",
+            "listing_url": "https://upsc.gov.in/examinations/active-examinations",
+            "source_type": "recruitment_listing",
+            "polling_frequency_minutes": 60,
+            "fetch_method": "GET_HTML",
+            "terms_url": "https://upsc.gov.in/terms-and-conditions",
+            "rate_limit_delay_seconds": 2.0,
+        },
+        {
+            "authority_code": "SSC",
+            "authority_name": "Staff Selection Commission",
+            "official_domain": "ssc.gov.in",
+            "listing_url": "https://ssc.gov.in/notice-board",
+            "source_type": "notice_board",
+            "polling_frequency_minutes": 120,
+            "fetch_method": "GET_HTML",
+            "terms_url": "https://ssc.gov.in/terms",
+            "rate_limit_delay_seconds": 2.0,
+        },
+        {
+            "authority_code": "ISRO-ICRB",
+            "authority_name": "Indian Space Research Organisation (ICRB)",
+            "official_domain": "isro.gov.in",
+            "listing_url": "https://www.isro.gov.in/Careers.html",
+            "source_type": "recruitment_listing",
+            "polling_frequency_minutes": 180,
+            "fetch_method": "GET_HTML",
+            "terms_url": "https://www.isro.gov.in/terms.html",
+            "rate_limit_delay_seconds": 3.0,
+        },
+        {
+            "authority_code": "KPSC",
+            "authority_name": "Karnataka Public Service Commission",
+            "official_domain": "kpsc.kar.nic.in",
+            "listing_url": "https://kpsc.kar.nic.in/notifications.html",
+            "source_type": "notice_board",
+            "polling_frequency_minutes": 240,
+            "fetch_method": "GET_HTML",
+            "terms_url": "https://kpsc.kar.nic.in",
+            "rate_limit_delay_seconds": 2.5,
+        },
+    ]
 
-        # Preferences
-        db.add(StudentPreference(
-            student_id=student.id,
-            target_categories=["Civil Services & Administration", "Teaching & Lectureship"],
-            target_exam_codes=["UPSC-CSE", "ISRO-ICRB", "UGC-NET / KSET"],
-        ))
+    for s_data in official_sources_data:
+        existing_src = db.query(OfficialSource).filter(
+            OfficialSource.authority_code == s_data["authority_code"]
+        ).first()
+        if not existing_src:
+            db.add(OfficialSource(**s_data))
 
-        # Saved Exam
-        upsc_exam = db.query(GovernmentExam).filter(GovernmentExam.code == "UPSC-CSE").first()
-        if upsc_exam:
-            db.add(SavedExam(
-                student_id=student.id,
-                exam_id=upsc_exam.id,
-                exam_title=upsc_exam.title,
-                conducting_body="Union Public Service Commission",
-                status="Applied & Fee Paid",
-                registration_number="UPSC-2026-894102",
-                notes="Prelims exam center allotted at Bengaluru North Center 04.",
-                application_date="2026-02-16",
-                exam_date="2026-05-24",
-            ))
+    # 9. Part 4: RAG Knowledge Base & Official Document Chunks
+    rag_doc_data = [
+        {
+            "id": "rag-doc-upsc-cse-2026",
+            "title": "UPSC Civil Services Examination 2026 Official Gazette Rules",
+            "doc_type": "OFFICIAL_NOTIFICATION",
+            "authority_code": "UPSC",
+            "exam_code": "UPSC-CSE",
+            "version_label": "2026.1",
+            "content_hash": "b8a924f74d023b1820984cfb92d6e3827189a0cb98f420489912c018247df901",
+            "source_reference": "Gazette of India Extraordinary Part I Section 1 (05/2026-CSP)",
+            "total_pages": 4,
+            "chunks": [
+                {
+                    "index": 0,
+                    "page": 1,
+                    "heading": "Rule 3: Age Limits & Cut-off Dates",
+                    "content": "A candidate must have attained the age of 21 years and must not have attained the age of 32 years on the 1st of August, 2026. The upper age limit will be relaxable up to a maximum of 3 years in the case of candidates belonging to Other Backward Classes (OBC-NCL), up to 5 years for Scheduled Castes (SC) and Scheduled Tribes (ST), and up to 10 years for Persons with Benchmark Disabilities (PwBD).",
+                },
+                {
+                    "index": 1,
+                    "page": 2,
+                    "heading": "Rule 4: Minimum Educational Qualifications",
+                    "content": "The candidate must hold a Bachelor's degree of any of Universities incorporated by an Act of the Central or State Legislature in India or other educational institutions established by an Act of Parliament. Candidates appearing at their degree examination are also eligible to apply for the Preliminary Examination.",
+                },
+                {
+                    "index": 2,
+                    "page": 3,
+                    "heading": "Rule 6: Scheme of Examination & Negative Marking",
+                    "content": "The Civil Services Examination comprises two successive stages: (i) Civil Services (Preliminary) Examination (Objective type) for the selection of candidates for Main Examination; and (ii) Civil Services (Main) Examination (Written and Interview). For wrong answers in Objective GS Paper 1, one-third (0.66 marks) of the marks assigned to that question will be deducted as negative marking.",
+                },
+            ],
+        },
+        {
+            "id": "rag-doc-kset-ugc-2026",
+            "title": "KSET / UGC-NET Paper 1 General Aptitude Curriculum & Regulations",
+            "doc_type": "OFFICIAL_SYLLABUS",
+            "authority_code": "KEA",
+            "exam_code": "UGC-NET",
+            "version_label": "2026.1",
+            "content_hash": "c9284fa920381029384759283749203847592837495029384759283749502938",
+            "source_reference": "UGC Regulations on Minimum Qualifications for Appointment of Teachers (2018)",
+            "total_pages": 3,
+            "chunks": [
+                {
+                    "index": 0,
+                    "page": 1,
+                    "heading": "Unit 1: Teaching Aptitude & CBCS Norms",
+                    "content": "Teaching aptitude evaluates understanding of teaching concepts, objectives, memory, understanding and reflective levels of instruction. The Choice Based Credit System (CBCS) in higher education emphasizes student-centric multidisciplinary credit mobility and continuous diagnostic assessment.",
+                },
+                {
+                    "index": 1,
+                    "page": 2,
+                    "heading": "Unit 2: Research Ethics & Thesis Methodology",
+                    "content": "Research aptitude encompasses experimental, descriptive, historical, qualitative and quantitative research designs. Research ethics prohibits plagiarism, fabrication, and falsification. Standard academic referencing styles include APA, MLA, and Chicago citation manuals.",
+                },
+                {
+                    "index": 2,
+                    "page": 3,
+                    "heading": "Unit 6 & 8: Indian Logic (Pramanas) and Digital Higher Education",
+                    "content": "Indian Logic (Nyaya philosophy) identifies 6 valid Pramanas (means of knowledge): Pratyaksha (perception), Anumana (inference), Upamana (comparison), Shabda (verbal testimony), Arthapatti (postulation), and Anupalabddhi (non-perception). Digital public educational infrastructure includes Swayam, Swayam Prabha, and the National Digital Library.",
+                },
+            ],
+        },
+    ]
 
-        # 7. Seed Official Sources in Administrative Registry
-        official_sources_data = [
-            {
-                "authority_code": "UPSC",
-                "authority_name": "Union Public Service Commission",
-                "official_domain": "upsc.gov.in",
-                "listing_url": "https://upsc.gov.in/examinations/active-examinations",
-                "source_type": "recruitment_listing",
-                "polling_frequency_minutes": 60,
-                "fetch_method": "GET_HTML",
-                "terms_url": "https://upsc.gov.in/terms-and-conditions",
-                "rate_limit_delay_seconds": 2.0,
-            },
-            {
-                "authority_code": "SSC",
-                "authority_name": "Staff Selection Commission",
-                "official_domain": "ssc.gov.in",
-                "listing_url": "https://ssc.gov.in/notice-board",
-                "source_type": "notice_board",
-                "polling_frequency_minutes": 120,
-                "fetch_method": "GET_HTML",
-                "terms_url": "https://ssc.gov.in/terms",
-                "rate_limit_delay_seconds": 2.0,
-            },
-            {
-                "authority_code": "ISRO-ICRB",
-                "authority_name": "Indian Space Research Organisation (ICRB)",
-                "official_domain": "isro.gov.in",
-                "listing_url": "https://www.isro.gov.in/Careers.html",
-                "source_type": "recruitment_listing",
-                "polling_frequency_minutes": 180,
-                "fetch_method": "GET_HTML",
-                "terms_url": "https://www.isro.gov.in/terms.html",
-                "rate_limit_delay_seconds": 3.0,
-            },
-            {
-                "authority_code": "KPSC",
-                "authority_name": "Karnataka Public Service Commission",
-                "official_domain": "kpsc.kar.nic.in",
-                "listing_url": "https://kpsc.kar.nic.in/notifications.html",
-                "source_type": "notice_board",
-                "polling_frequency_minutes": 240,
-                "fetch_method": "GET_HTML",
-                "terms_url": "https://kpsc.kar.nic.in",
-                "rate_limit_delay_seconds": 2.5,
-            },
-        ]
+    for doc_item in rag_doc_data:
+        existing_doc = db.query(DocumentKnowledgeBase).filter(
+            DocumentKnowledgeBase.id == doc_item["id"]
+        ).first()
+        if not existing_doc:
+            new_doc = DocumentKnowledgeBase(
+                id=doc_item["id"],
+                title=doc_item["title"],
+                doc_type=doc_item["doc_type"],
+                authority_code=doc_item["authority_code"],
+                exam_code=doc_item["exam_code"],
+                version_label=doc_item["version_label"],
+                content_hash=doc_item["content_hash"],
+                source_reference=doc_item["source_reference"],
+                total_pages=doc_item["total_pages"],
+                is_verified_source=True,
+            )
+            db.add(new_doc)
+            db.flush()
 
-        for s_data in official_sources_data:
-            existing_src = db.query(OfficialSource).filter(
-                OfficialSource.authority_code == s_data["authority_code"]
-            ).first()
-            if not existing_src:
-                db.add(OfficialSource(**s_data))
-
-        # 9. Part 4: RAG Knowledge Base & Official Document Chunks
-        rag_doc_data = [
-            {
-                "id": "rag-doc-upsc-cse-2026",
-                "title": "UPSC Civil Services Examination 2026 Official Gazette Rules",
-                "doc_type": "OFFICIAL_NOTIFICATION",
-                "authority_code": "UPSC",
-                "exam_code": "UPSC-CSE",
-                "version_label": "2026.1",
-                "content_hash": "b8a924f74d023b1820984cfb92d6e3827189a0cb98f420489912c018247df901",
-                "source_reference": "Gazette of India Extraordinary Part I Section 1 (05/2026-CSP)",
-                "total_pages": 4,
-                "chunks": [
-                    {
-                        "index": 0,
-                        "page": 1,
-                        "heading": "Rule 3: Age Limits & Cut-off Dates",
-                        "content": "A candidate must have attained the age of 21 years and must not have attained the age of 32 years on the 1st of August, 2026. The upper age limit will be relaxable up to a maximum of 3 years in the case of candidates belonging to Other Backward Classes (OBC-NCL), up to 5 years for Scheduled Castes (SC) and Scheduled Tribes (ST), and up to 10 years for Persons with Benchmark Disabilities (PwBD).",
-                    },
-                    {
-                        "index": 1,
-                        "page": 2,
-                        "heading": "Rule 4: Minimum Educational Qualifications",
-                        "content": "The candidate must hold a Bachelor's degree of any of Universities incorporated by an Act of the Central or State Legislature in India or other educational institutions established by an Act of Parliament. Candidates appearing at their degree examination are also eligible to apply for the Preliminary Examination.",
-                    },
-                    {
-                        "index": 2,
-                        "page": 3,
-                        "heading": "Rule 6: Scheme of Examination & Negative Marking",
-                        "content": "The Civil Services Examination comprises two successive stages: (i) Civil Services (Preliminary) Examination (Objective type) for the selection of candidates for Main Examination; and (ii) Civil Services (Main) Examination (Written and Interview). For wrong answers in Objective GS Paper 1, one-third (0.66 marks) of the marks assigned to that question will be deducted as negative marking.",
-                    },
-                ],
-            },
-            {
-                "id": "rag-doc-kset-ugc-2026",
-                "title": "KSET / UGC-NET Paper 1 General Aptitude Curriculum & Regulations",
-                "doc_type": "OFFICIAL_SYLLABUS",
-                "authority_code": "KEA",
-                "exam_code": "UGC-NET",
-                "version_label": "2026.1",
-                "content_hash": "c9284fa920381029384759283749203847592837495029384759283749502938",
-                "source_reference": "UGC Regulations on Minimum Qualifications for Appointment of Teachers (2018)",
-                "total_pages": 3,
-                "chunks": [
-                    {
-                        "index": 0,
-                        "page": 1,
-                        "heading": "Unit 1: Teaching Aptitude & CBCS Norms",
-                        "content": "Teaching aptitude evaluates understanding of teaching concepts, objectives, memory, understanding and reflective levels of instruction. The Choice Based Credit System (CBCS) in higher education emphasizes student-centric multidisciplinary credit mobility and continuous diagnostic assessment.",
-                    },
-                    {
-                        "index": 1,
-                        "page": 2,
-                        "heading": "Unit 2: Research Ethics & Thesis Methodology",
-                        "content": "Research aptitude encompasses experimental, descriptive, historical, qualitative and quantitative research designs. Research ethics prohibits plagiarism, fabrication, and falsification. Standard academic referencing styles include APA, MLA, and Chicago citation manuals.",
-                    },
-                    {
-                        "index": 2,
-                        "page": 3,
-                        "heading": "Unit 6 & 8: Indian Logic (Pramanas) and Digital Higher Education",
-                        "content": "Indian Logic (Nyaya philosophy) identifies 6 valid Pramanas (means of knowledge): Pratyaksha (perception), Anumana (inference), Upamana (comparison), Shabda (verbal testimony), Arthapatti (postulation), and Anupalabddhi (non-perception). Digital public educational infrastructure includes Swayam, Swayam Prabha, and the National Digital Library.",
-                    },
-                ],
-            },
-        ]
-
-        for doc_item in rag_doc_data:
-            existing_doc = db.query(DocumentKnowledgeBase).filter(
-                DocumentKnowledgeBase.id == doc_item["id"]
-            ).first()
-            if not existing_doc:
-                new_doc = DocumentKnowledgeBase(
-                    id=doc_item["id"],
-                    title=doc_item["title"],
-                    doc_type=doc_item["doc_type"],
-                    authority_code=doc_item["authority_code"],
-                    exam_code=doc_item["exam_code"],
-                    version_label=doc_item["version_label"],
-                    content_hash=doc_item["content_hash"],
-                    source_reference=doc_item["source_reference"],
-                    total_pages=doc_item["total_pages"],
-                    is_verified_source=True,
-                )
-                db.add(new_doc)
-                db.flush()
-
-                for c in doc_item["chunks"]:
-                    db.add(
-                        DocumentChunk(
-                            document_id=new_doc.id,
-                            chunk_index=c["index"],
-                            content=c["content"],
-                            page_number=c["page"],
-                            section_heading=c["heading"],
-                            token_count=len(c["content"].split()),
-                        )
+            for c in doc_item["chunks"]:
+                db.add(
+                    DocumentChunk(
+                        document_id=new_doc.id,
+                        chunk_index=c["index"],
+                        content=c["content"],
+                        page_number=c["page"],
+                        section_heading=c["heading"],
+                        token_count=len(c["content"].split()),
                     )
+                )
 
-        # 10. Part 4: Verified Question Bank (UPSC, UGC-NET/KSET, SSC)
-        qb_data = [
-            {
-                "id": "qb-ugc-01",
-                "exam_code": "UGC-NET",
-                "paper_type": "PAPER_1",
-                "subject": "General Aptitude",
-                "topic": "Teaching Aptitude",
-                "question_text": "Which level of teaching involves highest cognitive interaction, critical problem-solving, and independent insight development?",
-                "options": [
-                    "Memory Level (Herbartian)",
-                    "Understanding Level (Morrison)",
-                    "Reflective Level (Hunt)",
-                    "Autonomous Development Level",
-                ],
-                "correct_option_index": 2,
-                "explanation": "Reflective level of teaching (developed by Hunt) represents the highest cognitive level where learners identify and formulate problems, generate hypotheses, and critically analyze solutions.",
-                "difficulty": "MEDIUM",
-                "question_source": "OFFICIAL_PYQ",
-                "pyq_year": 2024,
-                "source_citation": "UGC-NET June 2024 Shift 1 Question Paper",
-            },
-            {
-                "id": "qb-ugc-02",
-                "exam_code": "UGC-NET",
-                "paper_type": "PAPER_1",
-                "subject": "General Aptitude",
-                "topic": "Research Aptitude",
-                "question_text": "In scientific research, which approach holds that genuine knowledge is exclusively derived through sensory experience and positive verification?",
-                "options": [
-                    "Positivism",
-                    "Post-Positivism",
-                    "Phenomenology",
-                    "Critical Hermeneutics",
-                ],
-                "correct_option_index": 0,
-                "explanation": "Positivism asserts that authentic knowledge is verifiable through direct sensory observation and quantitative empirical proofs.",
-                "difficulty": "MEDIUM",
-                "question_source": "OFFICIAL_PYQ",
-                "pyq_year": 2023,
-                "source_citation": "UGC-NET December 2023 Paper 1",
-            },
-            {
-                "id": "qb-ugc-03",
-                "exam_code": "KSET",
-                "paper_type": "PAPER_1",
-                "subject": "General Aptitude",
-                "topic": "Logical Reasoning",
-                "question_text": "In classical Indian Logic (Nyaya), which valid means of knowledge (Pramana) denotes cognition through similarity and comparative observation?",
-                "options": [
-                    "Pratyaksha (Perception)",
-                    "Anumana (Inference)",
-                    "Upamana (Comparison)",
-                    "Arthapatti (Postulation)",
-                ],
-                "correct_option_index": 2,
-                "explanation": "Upamana is knowledge derived from the relation between a word and its denotation based on similarity (e.g. recognizing a wild cow after being told it resembles a domestic cow).",
-                "difficulty": "HARD",
-                "question_source": "OFFICIAL_PYQ",
-                "pyq_year": 2023,
-                "source_citation": "KSET 2023 Official Paper 1",
-            },
-            {
-                "id": "qb-upsc-01",
-                "exam_code": "UPSC-CSE",
-                "paper_type": "PRELIMS_GS",
-                "subject": "Indian Polity & Governance",
-                "topic": "Constitutional Framework",
-                "question_text": "Under Article 324 of the Constitution of India, the superintendence, direction, and control of elections to which of the following is vested in the Election Commission?",
-                "options": [
-                    "Parliament, State Legislatures, and the offices of President & Vice-President",
-                    "Panchayats and Municipalities exclusively",
-                    "State Legislative Councils only",
-                    "District Planning Committees",
-                ],
-                "correct_option_index": 0,
-                "explanation": "Article 324 vests the superintendence of elections to Parliament, State Legislatures, and the President/Vice-President in the ECI. Panchayats/Municipalities are conducted by State Election Commissions under Article 243K.",
-                "difficulty": "MEDIUM",
-                "question_source": "OFFICIAL_PYQ",
-                "pyq_year": 2023,
-                "source_citation": "UPSC Civil Services (Preliminary) Examination 2023 GS Paper 1",
-            },
-            {
-                "id": "qb-ssc-01",
-                "exam_code": "SSC-CGL",
-                "paper_type": "TIER_1",
-                "subject": "Quantitative Aptitude",
-                "topic": "Percentages & Ratio",
-                "question_text": "If the price of sugar increases by 25%, by what percentage must a household reduce its consumption so that the total expenditure remains unchanged?",
-                "options": [
-                    "15%",
-                    "20%",
-                    "25%",
-                    "30%",
-                ],
-                "correct_option_index": 1,
-                "explanation": "Required reduction = [R / (100 + R)] * 100 = [25 / 125] * 100 = 20%.",
-                "difficulty": "EASY",
-                "question_source": "OFFICIAL_PYQ",
-                "pyq_year": 2023,
-                "source_citation": "SSC CGL 2023 Tier-I Official Question Paper",
-            },
-        ]
+    # 10. Part 4: Verified Question Bank (UPSC, UGC-NET/KSET, SSC)
+    qb_data = [
+        {
+            "id": "qb-ugc-01",
+            "exam_code": "UGC-NET",
+            "paper_type": "PAPER_1",
+            "subject": "General Aptitude",
+            "topic": "Teaching Aptitude",
+            "question_text": "Which level of teaching involves highest cognitive interaction, critical problem-solving, and independent insight development?",
+            "options": [
+                "Memory Level (Herbartian)",
+                "Understanding Level (Morrison)",
+                "Reflective Level (Hunt)",
+                "Autonomous Development Level",
+            ],
+            "correct_option_index": 2,
+            "explanation": "Reflective level of teaching (developed by Hunt) represents the highest cognitive level where learners identify and formulate problems, generate hypotheses, and critically analyze solutions.",
+            "difficulty": "MEDIUM",
+            "question_source": "OFFICIAL_PYQ",
+            "pyq_year": 2024,
+            "source_citation": "UGC-NET June 2024 Shift 1 Question Paper",
+        },
+        {
+            "id": "qb-ugc-02",
+            "exam_code": "UGC-NET",
+            "paper_type": "PAPER_1",
+            "subject": "General Aptitude",
+            "topic": "Research Aptitude",
+            "question_text": "In scientific research, which approach holds that genuine knowledge is exclusively derived through sensory experience and positive verification?",
+            "options": [
+                "Positivism",
+                "Post-Positivism",
+                "Phenomenology",
+                "Critical Hermeneutics",
+            ],
+            "correct_option_index": 0,
+            "explanation": "Positivism asserts that authentic knowledge is verifiable through direct sensory observation and quantitative empirical proofs.",
+            "difficulty": "MEDIUM",
+            "question_source": "OFFICIAL_PYQ",
+            "pyq_year": 2023,
+            "source_citation": "UGC-NET December 2023 Paper 1",
+        },
+        {
+            "id": "qb-ugc-03",
+            "exam_code": "KSET",
+            "paper_type": "PAPER_1",
+            "subject": "General Aptitude",
+            "topic": "Logical Reasoning",
+            "question_text": "In classical Indian Logic (Nyaya), which valid means of knowledge (Pramana) denotes cognition through similarity and comparative observation?",
+            "options": [
+                "Pratyaksha (Perception)",
+                "Anumana (Inference)",
+                "Upamana (Comparison)",
+                "Arthapatti (Postulation)",
+            ],
+            "correct_option_index": 2,
+            "explanation": "Upamana is knowledge derived from the relation between a word and its denotation based on similarity (e.g. recognizing a wild cow after being told it resembles a domestic cow).",
+            "difficulty": "HARD",
+            "question_source": "OFFICIAL_PYQ",
+            "pyq_year": 2023,
+            "source_citation": "KSET 2023 Official Paper 1",
+        },
+        {
+            "id": "qb-upsc-01",
+            "exam_code": "UPSC-CSE",
+            "paper_type": "PRELIMS_GS",
+            "subject": "Indian Polity & Governance",
+            "topic": "Constitutional Framework",
+            "question_text": "Under Article 324 of the Constitution of India, the superintendence, direction, and control of elections to which of the following is vested in the Election Commission?",
+            "options": [
+                "Parliament, State Legislatures, and the offices of President & Vice-President",
+                "Panchayats and Municipalities exclusively",
+                "State Legislative Councils only",
+                "District Planning Committees",
+            ],
+            "correct_option_index": 0,
+            "explanation": "Article 324 vests the superintendence of elections to Parliament, State Legislatures, and the President/Vice-President in the ECI. Panchayats/Municipalities are conducted by State Election Commissions under Article 243K.",
+            "difficulty": "MEDIUM",
+            "question_source": "OFFICIAL_PYQ",
+            "pyq_year": 2023,
+            "source_citation": "UPSC Civil Services (Preliminary) Examination 2023 GS Paper 1",
+        },
+        {
+            "id": "qb-ssc-01",
+            "exam_code": "SSC-CGL",
+            "paper_type": "TIER_1",
+            "subject": "Quantitative Aptitude",
+            "topic": "Percentages & Ratio",
+            "question_text": "If the price of sugar increases by 25%, by what percentage must a household reduce its consumption so that the total expenditure remains unchanged?",
+            "options": [
+                "15%",
+                "20%",
+                "25%",
+                "30%",
+            ],
+            "correct_option_index": 1,
+            "explanation": "Required reduction = [R / (100 + R)] * 100 = [25 / 125] * 100 = 20%.",
+            "difficulty": "EASY",
+            "question_source": "OFFICIAL_PYQ",
+            "pyq_year": 2023,
+            "source_citation": "SSC CGL 2023 Tier-I Official Question Paper",
+        },
+    ]
 
-        for qb_item in qb_data:
-            existing_qb = db.query(QuestionBank).filter(QuestionBank.id == qb_item["id"]).first()
-            if not existing_qb:
-                db.add(QuestionBank(**qb_item))
+    for qb_item in qb_data:
+        existing_qb = db.query(QuestionBank).filter(QuestionBank.id == qb_item["id"]).first()
+        if not existing_qb:
+            db.add(QuestionBank(**qb_item))
 
-        # 11. Part 4: Standardized Mock Tests
-        mock_data = [
-            {
-                "id": "mock-kset-paper1-full",
-                "title": "KSET / UGC-NET Paper 1 Standardized Full-Length Simulation 2026",
-                "exam_code": "UGC-NET",
-                "test_type": "FULL_LENGTH",
-                "total_questions": 3,
-                "duration_minutes": 60,
-                "positive_marks_per_q": 2.0,
-                "negative_marks_per_q": 0.0,
-                "question_ids": ["qb-ugc-01", "qb-ugc-02", "qb-ugc-03"],
-                "instructions": "All questions carry 2 marks. There is NO negative marking for incorrect responses.",
-                "is_published": True,
-            },
-            {
-                "id": "mock-upsc-prelims-gs",
-                "title": "UPSC CSE Prelims General Studies Diagnostic Mini Test",
-                "exam_code": "UPSC-CSE",
-                "test_type": "TOPIC_WISE",
-                "total_questions": 1,
-                "duration_minutes": 15,
-                "positive_marks_per_q": 2.0,
-                "negative_marks_per_q": 0.66,
-                "question_ids": ["qb-upsc-01"],
-                "instructions": "Standard UPSC pattern. Each question carries 2 marks with 0.66 negative marking.",
-                "is_published": True,
-            },
-        ]
+    # 11. Part 4: Standardized Mock Tests
+    mock_data = [
+        {
+            "id": "mock-kset-paper1-full",
+            "title": "KSET / UGC-NET Paper 1 Standardized Full-Length Simulation 2026",
+            "exam_code": "UGC-NET",
+            "test_type": "FULL_LENGTH",
+            "total_questions": 3,
+            "duration_minutes": 60,
+            "positive_marks_per_q": 2.0,
+            "negative_marks_per_q": 0.0,
+            "question_ids": ["qb-ugc-01", "qb-ugc-02", "qb-ugc-03"],
+            "instructions": "All questions carry 2 marks. There is NO negative marking for incorrect responses.",
+            "is_published": True,
+        },
+        {
+            "id": "mock-upsc-prelims-gs",
+            "title": "UPSC CSE Prelims General Studies Diagnostic Mini Test",
+            "exam_code": "UPSC-CSE",
+            "test_type": "TOPIC_WISE",
+            "total_questions": 1,
+            "duration_minutes": 15,
+            "positive_marks_per_q": 2.0,
+            "negative_marks_per_q": 0.66,
+            "question_ids": ["qb-upsc-01"],
+            "instructions": "Standard UPSC pattern. Each question carries 2 marks with 0.66 negative marking.",
+            "is_published": True,
+        },
+    ]
 
-        for m_item in mock_data:
-            existing_mock = db.query(MockTest).filter(MockTest.id == m_item["id"]).first()
-            if not existing_mock:
-                db.add(MockTest(**m_item))
+    for m_item in mock_data:
+        existing_mock = db.query(MockTest).filter(MockTest.id == m_item["id"]).first()
+        if not existing_mock:
+            db.add(MockTest(**m_item))
 
-        # 12. Part 5: Verified Mentors (Feature 89)
-        mentor_data = [
-            {
-                "id": "mentor-prof-deshmukh",
-                "user_id": "user-mentor-anand-01",
-                "full_name": "Prof. Anand Deshmukh",
-                "designation": "Former KPSC Member & UPSC Evaluator",
-                "specialization": "Public Administration & Indian Polity",
-                "institution": "National Institute of Public Policy, Bengaluru",
-                "is_verified": True,
-                "total_answers_resolved": 142,
-                "rating": 4.95,
-            },
-            {
-                "id": "mentor-dr-sneha",
-                "user_id": "user-mentor-sneha-02",
-                "full_name": "Dr. Sneha Rao",
-                "designation": "Assistant Professor & UGC-NET Qualified Senior Fellow",
-                "specialization": "Higher Education System & Research Aptitude",
-                "institution": "Bangalore University",
-                "is_verified": True,
-                "total_answers_resolved": 89,
-                "rating": 4.88,
-            },
-        ]
+    # 12. Part 5: Verified Mentors (Feature 89)
+    mentor_data = [
+        {
+            "id": "mentor-prof-deshmukh",
+            "user_id": "user-mentor-anand-01",
+            "full_name": "Prof. Anand Deshmukh",
+            "designation": "Former KPSC Member & UPSC Evaluator",
+            "specialization": "Public Administration & Indian Polity",
+            "institution": "National Institute of Public Policy, Bengaluru",
+            "is_verified": True,
+            "total_answers_resolved": 142,
+            "rating": 4.95,
+        },
+        {
+            "id": "mentor-dr-sneha",
+            "user_id": "user-mentor-sneha-02",
+            "full_name": "Dr. Sneha Rao",
+            "designation": "Assistant Professor & UGC-NET Qualified Senior Fellow",
+            "specialization": "Higher Education System & Research Aptitude",
+            "institution": "Bangalore University",
+            "is_verified": True,
+            "total_answers_resolved": 89,
+            "rating": 4.88,
+        },
+    ]
 
-        for mentor_item in mentor_data:
-            existing_mentor = db.query(MentorProfile).filter(MentorProfile.id == mentor_item["id"]).first()
-            if not existing_mentor:
-                db.add(MentorProfile(**mentor_item))
+    for mentor_item in mentor_data:
+        existing_mentor = db.query(MentorProfile).filter(MentorProfile.id == mentor_item["id"]).first()
+        if not existing_mentor:
+            db.add(MentorProfile(**mentor_item))
 
-        # 13. Part 5: Collaborative Study Groups (Feature 88)
-        group_data = [
-            {
-                "id": "grp-upsc-mains-gs",
-                "name": "UPSC Civil Services 2026 GS Mains Circle",
-                "exam_code": "UPSC-CSE",
-                "description": "Collaborative peer group focused on General Studies Paper 1-4 syllabus milestones, daily answer reviews, and official gazette tracking.",
-                "category": "Peer Discussion & Answer Review",
-                "member_count": 28,
-                "is_active": True,
-                "created_by": "system-cohort-lead",
-            },
-            {
-                "id": "grp-kset-paper1-hub",
-                "name": "KSET & UGC-NET Paper 1 Mastery Collective",
-                "exam_code": "UGC-NET",
-                "description": "Dedicated study group solving Teaching Aptitude, ICT, Higher Education System, and Data Interpretation PYQs with verified faculty insights.",
-                "category": "PYQ & Faculty Discussion",
-                "member_count": 45,
-                "is_active": True,
-                "created_by": "system-cohort-lead",
-            },
-            {
-                "id": "grp-ssc-quant-reasoning",
-                "name": "SSC CGL 2026 Tier-I Speed & Accuracy Sprint",
-                "exam_code": "SSC-CGL",
-                "description": "Timed problem solving, shortcut tricks for Quantitative Aptitude, and English Comprehension discussions.",
-                "category": "Speed Drills",
-                "member_count": 62,
-                "is_active": True,
-                "created_by": "system-cohort-lead",
-            },
-        ]
+    # 13. Part 5: Collaborative Study Groups (Feature 88)
+    group_data = [
+        {
+            "id": "grp-upsc-mains-gs",
+            "name": "UPSC Civil Services 2026 GS Mains Circle",
+            "exam_code": "UPSC-CSE",
+            "description": "Collaborative peer group focused on General Studies Paper 1-4 syllabus milestones, daily answer reviews, and official gazette tracking.",
+            "category": "Peer Discussion & Answer Review",
+            "member_count": 28,
+            "is_active": True,
+            "created_by": "system-cohort-lead",
+        },
+        {
+            "id": "grp-kset-paper1-hub",
+            "name": "KSET & UGC-NET Paper 1 Mastery Collective",
+            "exam_code": "UGC-NET",
+            "description": "Dedicated study group solving Teaching Aptitude, ICT, Higher Education System, and Data Interpretation PYQs with verified faculty insights.",
+            "category": "PYQ & Faculty Discussion",
+            "member_count": 45,
+            "is_active": True,
+            "created_by": "system-cohort-lead",
+        },
+        {
+            "id": "grp-ssc-quant-reasoning",
+            "name": "SSC CGL 2026 Tier-I Speed & Accuracy Sprint",
+            "exam_code": "SSC-CGL",
+            "description": "Timed problem solving, shortcut tricks for Quantitative Aptitude, and English Comprehension discussions.",
+            "category": "Speed Drills",
+            "member_count": 62,
+            "is_active": True,
+            "created_by": "system-cohort-lead",
+        },
+    ]
 
-        for grp_item in group_data:
-            existing_grp = db.query(StudyGroup).filter(StudyGroup.id == grp_item["id"]).first()
-            if not existing_grp:
-                db.add(StudyGroup(**grp_item))
+    for grp_item in group_data:
+        existing_grp = db.query(StudyGroup).filter(StudyGroup.id == grp_item["id"]).first()
+        if not existing_grp:
+            db.add(StudyGroup(**grp_item))
 
-        # 14. Part 5: Discussion Messages (Features 88 & 89)
-        msg_data = [
-            {
-                "id": "msg-kset-01",
-                "group_id": "grp-kset-paper1-hub",
-                "user_id": "student-demo-rajesh",
-                "author_name": "Rajesh Kumar",
-                "content": "For UGC-NET / KSET Paper 1, which NEP 2020 structural reforms are most frequently asked in the Higher Education section?",
-                "is_verified_mentor_answer": False,
-                "likes_count": 5,
-            },
-            {
-                "id": "msg-kset-02",
-                "group_id": "grp-kset-paper1-hub",
-                "user_id": "user-mentor-sneha-02",
-                "author_name": "Dr. Sneha Rao (Verified Mentor)",
-                "content": "Focus on the 5+3+3+4 school-to-college transition framework, the 4-year undergraduate degree with multiple entry/exit options, and the establishment of HECI (Higher Education Commission of India) with its four verticals (NHERC, NAC, HEGC, GEC). Review UGC Regulations 2023 Gazette notifications.",
-                "is_verified_mentor_answer": True,
-                "likes_count": 19,
-            },
-        ]
+    # 14. Part 5: Discussion Messages (Features 88 & 89)
+    msg_data = [
+        {
+            "id": "msg-kset-01",
+            "group_id": "grp-kset-paper1-hub",
+            "user_id": "student-demo-rajesh",
+            "author_name": "Rajesh Kumar",
+            "content": "For UGC-NET / KSET Paper 1, which NEP 2020 structural reforms are most frequently asked in the Higher Education section?",
+            "is_verified_mentor_answer": False,
+            "likes_count": 5,
+        },
+        {
+            "id": "msg-kset-02",
+            "group_id": "grp-kset-paper1-hub",
+            "user_id": "user-mentor-sneha-02",
+            "author_name": "Dr. Sneha Rao (Verified Mentor)",
+            "content": "Focus on the 5+3+3+4 school-to-college transition framework, the 4-year undergraduate degree with multiple entry/exit options, and the establishment of HECI (Higher Education Commission of India) with its four verticals (NHERC, NAC, HEGC, GEC). Review UGC Regulations 2023 Gazette notifications.",
+            "is_verified_mentor_answer": True,
+            "likes_count": 19,
+        },
+    ]
 
-        for msg_item in msg_data:
-            existing_msg = db.query(GroupDiscussionMessage).filter(GroupDiscussionMessage.id == msg_item["id"]).first()
-            if not existing_msg:
-                db.add(GroupDiscussionMessage(**msg_item))
+    for msg_item in msg_data:
+        existing_msg = db.query(GroupDiscussionMessage).filter(GroupDiscussionMessage.id == msg_item["id"]).first()
+        if not existing_msg:
+            db.add(GroupDiscussionMessage(**msg_item))
 
-        db.commit()
+    db.commit()
 
 if __name__ == "__main__":
     Base.metadata.create_all(bind=engine)

@@ -146,10 +146,11 @@ class PerformanceEngine:
                 "average_score": 0.0,
                 "average_accuracy_percentage": 0.0,
                 "total_questions_attempted": 0,
-                "weak_topics": ["General Studies", "Quantitative Aptitude"],
-                "strong_topics": ["English Comprehension"],
+                "weak_topics": [],
+                "strong_topics": [],
                 "unresolved_mistakes_count": unresolved_mistakes_count,
-                "speed_seconds_per_question": 45,
+                "speed_seconds_per_question": 0,
+                "recent_attempts": [],
                 "ai_feedback": "Complete your first timed practice test to generate personalized diagnostic analytics.",
             }
 
@@ -185,11 +186,15 @@ class PerformanceEngine:
             "average_score": avg_score,
             "average_accuracy_percentage": avg_acc,
             "total_questions_attempted": total_qs,
-            "weak_topics": sorted_weak or ["Logical Deduction"],
-            "strong_topics": list(set(all_strong))[:5] or ["Teaching Concepts"],
+            "weak_topics": sorted_weak,
+            "strong_topics": sorted(set(all_strong))[:5],
             "unresolved_mistakes_count": unresolved_mistakes_count,
             "speed_seconds_per_question": speed,
             "ai_feedback": feedback,
+            "recent_attempts": [
+                {"exam_code": attempt.exam_code, "score": attempt.score, "accuracy_percentage": attempt.accuracy_percentage}
+                for attempt in reversed(attempts[:10])
+            ],
         }
 
     def create_mistake_based_test(

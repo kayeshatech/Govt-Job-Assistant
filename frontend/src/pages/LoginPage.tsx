@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Mail, Lock, ArrowRight, ShieldCheck, Sparkles } from 'lucide-react';
+import { Mail, Lock, ArrowRight } from 'lucide-react';
 import { ROUTES } from '../config/routes';
 import { APP_CONFIG } from '../config/brand';
 import { Input } from '../components/common/Input';
@@ -24,21 +24,15 @@ export const LoginPage: React.FC = () => {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
-  const [isDemoLoading, setIsDemoLoading] = useState(false);
 
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname || ROUTES.DASHBOARD;
 
   const {
     register,
     handleSubmit,
-    setValue,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
-    defaultValues: {
-      email: 'priya.sharma@aspirant.in',
-      password: 'password123',
-    },
   });
 
   const onSubmit = async (data: LoginFormData) => {
@@ -46,19 +40,9 @@ export const LoginPage: React.FC = () => {
       await login(data.email, data.password);
       showToast('Welcome Back!', 'Logged into your preparation dashboard.', 'success');
       navigate(from, { replace: true });
-    } catch {
-      showToast('Login Failed', 'Invalid credentials or connection error.', 'warning');
+    } catch (error) {
+      showToast('Login Failed', error instanceof Error ? error.message : 'Unable to sign in.', 'warning');
     }
-  };
-
-  const handleQuickDemoLogin = async () => {
-    setIsDemoLoading(true);
-    setValue('email', 'priya.sharma@aspirant.in');
-    setValue('password', 'password123');
-    await login('priya.sharma@aspirant.in', 'password123');
-    showToast('Demo Aspirant Session Loaded', 'Logged in as Priya Sharma (UPSC & KSET Aspirant)', 'success');
-    setIsDemoLoading(false);
-    navigate(ROUTES.DASHBOARD);
   };
 
   return (
@@ -76,24 +60,6 @@ export const LoginPage: React.FC = () => {
       </div>
 
       <Card variant="elevated" className="p-6 sm:p-8">
-        {/* 1-Click Demo Login Banner */}
-        <div className="p-3.5 rounded-xl bg-opaline/30 border border-opaline/70 mb-5 flex items-center justify-between gap-3">
-          <div>
-            <span className="block text-xs font-bold text-nocturne">Demo Aspirant Mode</span>
-            <span className="block text-[11px] text-wisteria">Pre-filled with UPSC & KSET sample track</span>
-          </div>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={handleQuickDemoLogin}
-            isLoading={isDemoLoading}
-            leftIcon={<Sparkles className="w-3.5 h-3.5" />}
-          >
-            Quick Fill & Go
-          </Button>
-        </div>
-
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <Input
             label="Email Address"
@@ -147,10 +113,6 @@ export const LoginPage: React.FC = () => {
         </div>
       </Card>
 
-      <div className="flex items-center justify-center gap-2 mt-4 text-[11px] text-wisteria text-center">
-        <ShieldCheck className="w-3.5 h-3.5 text-wisteria" />
-        <span>Development Preview Environment • Mock Authentication</span>
-      </div>
     </div>
   );
 };

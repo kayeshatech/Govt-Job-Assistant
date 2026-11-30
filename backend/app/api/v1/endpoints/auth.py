@@ -1,3 +1,5 @@
+from datetime import date
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -57,8 +59,20 @@ def update_profile(
     target_categories = update_dict.pop("target_categories", None)
     target_exam_codes = update_dict.pop("target_exam_codes", None)
 
+    if update_dict.get("date_of_birth"):
+        try:
+            birthday = date.fromisoformat(update_dict["date_of_birth"])
+            today = date.today()
+            if birthday > today:
+                raise ValueError
+        except ValueError:
+            raise HTTPException(status_code=422, detail="Enter a valid date of birth.")
+        update_dict["age"] = today.year - birthday.year - ((today.month, today.day) < (birthday.month, birthday.day))
+    elif update_dict.get("date_of_birth") == "":
+        update_dict["age"] = 0
+
     for field, val in update_dict.items():
-        if hasattr(profile, field):
+        if val is not None or field == "pwd_percentage":
             setattr(profile, field, val)
 
     # Update preferences

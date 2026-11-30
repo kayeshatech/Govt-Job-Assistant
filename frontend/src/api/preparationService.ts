@@ -1,6 +1,6 @@
 import apiClient from './client';
-import { PreparationRoadmap, StudyMaterial, MockTestResult, DailyStudyTask } from '../types/preparation';
-import { SAMPLE_ROADMAPS, SAMPLE_MOCK_TESTS, SAMPLE_DAILY_TASKS } from '../fixtures/roadmapData';
+import { PreparationRoadmap, StudyMaterial } from '../types/preparation';
+import { SAMPLE_ROADMAPS } from '../fixtures/roadmapData';
 import { SAMPLE_MATERIALS } from '../fixtures/materialsData';
 import { ApiResponse } from '../types/common';
 
@@ -51,12 +51,12 @@ export interface StudentMistakeItem {
 
 export interface PerformanceSummary {
   total_tests_taken: number;
-  overall_average_accuracy: number;
+  average_accuracy_percentage: number;
   strong_topics: string[];
   weak_topics: string[];
   unresolved_mistakes_count: number;
-  total_study_hours: number;
-  ai_diagnostic_feedback: string;
+  ai_feedback: string;
+  recent_attempts: Array<{ exam_code: string; score: number; accuracy_percentage: number }>;
 }
 
 export interface ProductivityStatus {
@@ -112,30 +112,6 @@ export const preparationService = {
       success: true,
       isSampleData: true,
       total: materials.length,
-    };
-  },
-
-  /**
-   * Fetch student's recent mock test history
-   */
-  async getMockTestResults(): Promise<ApiResponse<MockTestResult[]>> {
-    return {
-      data: SAMPLE_MOCK_TESTS,
-      success: true,
-      isSampleData: true,
-      total: SAMPLE_MOCK_TESTS.length,
-    };
-  },
-
-  /**
-   * Fetch daily scheduled study plan
-   */
-  async getDailyTasks(): Promise<ApiResponse<DailyStudyTask[]>> {
-    return {
-      data: SAMPLE_DAILY_TASKS,
-      success: true,
-      isSampleData: true,
-      total: SAMPLE_DAILY_TASKS.length,
     };
   },
 
@@ -214,24 +190,14 @@ export const preparationService = {
   /**
    * Get student performance metrics and weak topics derived from attempts
    */
-  async getPerformanceSummary(): Promise<PerformanceSummary> {
+  async getPerformanceSummary(): Promise<PerformanceSummary | null> {
     try {
-      const res = await apiClient.get<{ success: boolean; summary: PerformanceSummary }>(
+      const res = await apiClient.get<{ success: boolean; performance: PerformanceSummary }>(
         '/prep/performance'
       );
-      return res.data.summary;
-    } catch (err) {
-      console.warn('[Preparation Service] Performance fallback:', err);
-      return {
-        total_tests_taken: 3,
-        overall_average_accuracy: 78.5,
-        strong_topics: ['Teaching Aptitude', 'Mathematical Reasoning'],
-        weak_topics: ['Research Aptitude', 'Constitutional Framework'],
-        unresolved_mistakes_count: 2,
-        total_study_hours: 14.5,
-        ai_diagnostic_feedback:
-          'Your conceptual grasp of Teaching Aptitude is strong (85% accuracy). Prioritize Research Aptitude hypotheses and sampling techniques to eliminate incorrect attempts.',
-      };
+      return res.data.performance;
+    } catch {
+      return null;
     }
   },
 
@@ -263,24 +229,14 @@ export const preparationService = {
   /**
    * Get productivity status (goals, streak, focus hours)
    */
-  async getProductivityStatus(): Promise<ProductivityStatus> {
+  async getProductivityStatus(): Promise<ProductivityStatus | null> {
     try {
-      const res = await apiClient.get<{ success: boolean; stats: ProductivityStatus }>(
+      const res = await apiClient.get<{ success: boolean; productivity: ProductivityStatus }>(
         '/prep/productivity'
       );
-      return res.data.stats;
-    } catch (err) {
-      console.warn('[Preparation Service] Productivity fallback:', err);
-      return {
-        today_date: new Date().toISOString().split('T')[0],
-        goal_hours: 6.0,
-        completed_hours: 4.5,
-        goal_progress_percentage: 75,
-        current_streak_days: 12,
-        longest_streak_days: 18,
-        last_7_days_focus_hours: 28.5,
-        pomodoro_sessions_count_last_7_days: 9,
-      };
+      return res.data.productivity;
+    } catch {
+      return null;
     }
   },
 

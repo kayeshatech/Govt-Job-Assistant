@@ -21,21 +21,22 @@ import { ReservationCategory, EducationLevel } from '../types/student';
 
 export const OnboardingPage: React.FC = () => {
   const [step, setStep] = useState(1);
-  const { user, completeOnboarding } = useAuth();
+  const [saving, setSaving] = useState(false);
+  const { user, updateProfile } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
   // Wizard state
   const [formData, setFormData] = useState({
-    educationLevel: (user?.educationLevel || 'Bachelor of Engineering / B.Tech') as EducationLevel,
-    majorStream: user?.majorStream || 'Computer Science & Engineering',
-    graduationYear: user?.graduationYear || 2024,
-    graduationPercentage: user?.graduationPercentage || 72,
-    dateOfBirth: user?.dateOfBirth || '2001-05-15',
+    educationLevel: (user?.educationLevel || '') as EducationLevel,
+    majorStream: user?.majorStream || '',
+    graduationYear: user?.graduationYear || 0,
+    graduationPercentage: user?.graduationPercentage ?? 0,
+    dateOfBirth: user?.dateOfBirth || '',
     category: (user?.category || 'General / UR') as ReservationCategory,
     domicileState: user?.domicileState || 'Karnataka',
     isPwD: user?.isPwD || false,
-    targetCategories: user?.targetCategories || ['Civil Services', 'Teaching & Lectureship'],
+    targetCategories: user?.targetCategories || [],
     preferredDailyStudyHours: user?.preferredDailyStudyHours || 6,
   });
 
@@ -94,11 +95,27 @@ export const OnboardingPage: React.FC = () => {
     });
   };
 
-  const handleNext = () => {
+  const invalidStep = (step === 1 && (
+    !formData.educationLevel || !formData.majorStream.trim() || formData.graduationYear < 1990
+    || formData.graduationYear > 2030 || formData.graduationPercentage < 0 || formData.graduationPercentage > 100
+  )) || (step === 2 && (
+    !formData.dateOfBirth || new Date(formData.dateOfBirth).getTime() > Date.now() || !formData.domicileState
+  ));
+
+  const handleNext = async () => {
+    if (invalidStep || saving) return;
     if (step < 4) {
       setStep(step + 1);
     } else {
-      completeOnboarding(formData);
+      setSaving(true);
+      try {
+        await updateProfile({ ...formData, isOnboarded: true });
+      } catch {
+        showToast('Could Not Save Profile', 'Please try again.', 'warning');
+        return;
+      } finally {
+        setSaving(false);
+      }
       showToast('Onboarding Complete!', 'Your customized exam intelligence feed is ready.', 'success');
       navigate(ROUTES.DASHBOARD);
     }
@@ -149,7 +166,7 @@ export const OnboardingPage: React.FC = () => {
 
             <Select
               label="Highest Qualification Degree"
-              options={educationOptions}
+              options={[{ label: 'Select your qualification', value: '' }, ...educationOptions]}
               value={formData.educationLevel}
               onChange={(e) => setFormData({ ...formData, educationLevel: e.target.value as EducationLevel })}
               required
@@ -169,17 +186,18 @@ export const OnboardingPage: React.FC = () => {
                 type="number"
                 min={1990}
                 max={2030}
-                value={formData.graduationYear}
-                onChange={(e) => setFormData({ ...formData, graduationYear: parseInt(e.target.value) || 2024 })}
+                value={formData.graduationYear || ''}
+                onChange={(e) => setFormData({ ...formData, graduationYear: Number(e.target.value) })}
                 required
               />
               <Input
                 label="Aggregate Marks / CGPA Equivalent (%)"
                 type="number"
-                min={35}
+                min={0}
+                step="0.01"
                 max={100}
-                value={formData.graduationPercentage}
-                onChange={(e) => setFormData({ ...formData, graduationPercentage: parseFloat(e.target.value) || 60 })}
+                value={formData.graduationPercentage || ''}
+                onChange={(e) => setFormData({ ...formData, graduationPercentage: Number(e.target.value) })}
                 helperText="Convert CGPA to % using your University formula"
                 required
               />
@@ -209,14 +227,14 @@ export const OnboardingPage: React.FC = () => {
                   onChange={(e) => setFormData({ ...formData, dateOfBirth: e.target.value })}
                   required
                 />
-                <p className="text-[11px] text-wisteria font-medium mt-1">
+                {formData.dateOfBirth && <p className="text-[11px] text-wisteria font-medium mt-1">
                   Computed Age: <strong className="text-eclipse">{calculateAge(formData.dateOfBirth)} years</strong>
-                </p>
+                </p>}
               </div>
 
               <Select
                 label="Home State Domicile"
-                options={stateOptions}
+                options={[{ label: 'Select your state', value: '' }, ...stateOptions]}
                 value={formData.domicileState}
                 onChange={(e) => setFormData({ ...formData, domicileState: e.target.value })}
                 required
@@ -359,6 +377,8 @@ export const OnboardingPage: React.FC = () => {
             variant="primary"
             size="md"
             onClick={handleNext}
+            disabled={Boolean(invalidStep)}
+            isLoading={saving}
             rightIcon={<ArrowRight className="w-4 h-4" />}
           >
             {step === 4 ? 'Launch Dashboard' : 'Continue'}

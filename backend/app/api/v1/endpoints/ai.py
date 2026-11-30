@@ -34,9 +34,15 @@ def ai_chat_guidance(
     Combines RAG context with LLM synthesis.
     """
     rag = RAGEngine(db)
-    rag_result = rag.ask_rag_query(req.query, exam_code=req.exam_code)
+    rag_result = rag.ask_rag_query(
+        req.query,
+        exam_code=req.exam_code,
+        conversation_history=[turn.model_dump() for turn in req.conversation_history],
+    )
 
     reply_text = rag_result["answer"]
+    if not reply_text or (rag_result.get("provider") != "gemini" and not rag_result["citations"]):
+        raise HTTPException(status_code=503, detail="The assistant is temporarily unavailable. Please try again.")
     citations = [f"{c['document_title']} (Page {c['page_number']})" for c in rag_result.get("citations", [])]
 
     suggested = [
@@ -139,11 +145,6 @@ def get_ai_and_gemini_status():
     Automatically queries ModelService.ListModels to detect active models for this key.
     """
     has_key = bool(settings.GEMINI_API_KEY and settings.GEMINI_API_KEY.strip())
-    masked_key = None
-    if has_key:
-        raw_key = settings.GEMINI_API_KEY.strip()
-        masked_key = f"{raw_key[:4]}...{raw_key[-4:]}" if len(raw_key) > 8 else "***"
-
     live_test: Dict[str, Any] = {
         "status": "NOT_CONFIGURED",
         "message": "GEMINI_API_KEY environment variable is not configured in Render.",
@@ -161,7 +162,7 @@ def get_ai_and_gemini_status():
         try:
             with httpx.Client(timeout=10.0) as client:
                 models_res = client.get(
-                    f"https://generativelanguage.googleapis.com/v1beta/models?key={api_key}",
+                    f"https://generativelanguage.googleapis.com/v1beta/models",
                     headers=headers,
                 )
                 if models_res.status_code == 200:
@@ -175,9 +176,9 @@ def get_ai_and_gemini_status():
             available_models = []
 
         # Step 2: Try models in priority order
-        candidates = [settings.GEMINI_MODEL, "gemini-2.0-flash", "gemini-1.5-flash-latest", "gemini-2.5-flash", "gemini-pro"]
+        candidates = [settings.GEMINI_MODEL, "gemini-3.5-flash-lite"]
         if available_models:
-            candidates = [m for m in available_models if "flash" in m] + available_models + candidates
+            candidates += [m for m in available_models if "flash" in m]
 
         # Deduplicate while preserving order
         seen = set()
@@ -188,10 +189,10 @@ def get_ai_and_gemini_status():
                 models_to_test.append(m)
 
         for model_name in models_to_test[:5]:
-            test_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+            test_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
             payload = {
                 "contents": [{"parts": [{"text": "Reply with only: OK"}]}],
-                "generationConfig": {"maxOutputTokens": 10, "temperature": 0.0},
+                "generationConfig": {"maxOutputTokens": 128, "temperature": 0.0},
             }
             start = time.time()
             try:
@@ -222,21 +223,18 @@ def get_ai_and_gemini_status():
                             "http_code": res.status_code,
                             "latency_ms": latency,
                             "model": model_name,
-                            "error_details": res.json() if "application/json" in res.headers.get("content-type", "") else res.text[:300],
                             "message": f"Google Gemini API returned HTTP {res.status_code} for model '{model_name}'.",
                         }
                         break
             except Exception as e:
                 live_test = {
                     "status": "CONNECTION_FAILED",
-                    "error": str(e),
                     "message": "Could not reach Google Generative Language API endpoint.",
                 }
                 break
 
     return {
         "gemini_configured": has_key,
-        "gemini_key_preview": masked_key,
         "configured_model": settings.GEMINI_MODEL,
         "llm_provider_mode": settings.LLM_PROVIDER,
         "available_models_for_key": available_models[:10],

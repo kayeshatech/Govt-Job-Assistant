@@ -111,8 +111,8 @@ class ProductivityService:
             "goal_hours": goal.goal_hours if goal else 6.0,
             "completed_hours": round(goal.completed_hours if goal else 0.0, 2),
             "goal_progress_percentage": min(100, int(((goal.completed_hours if goal else 0.0) / 6.0) * 100)),
-            "current_streak_days": streak.current_streak_days if streak else 1,
-            "longest_streak_days": streak.longest_streak_days if streak else 1,
+            "current_streak_days": streak.current_streak_days if streak else 0,
+            "longest_streak_days": streak.longest_streak_days if streak else 0,
             "last_7_days_focus_hours": round(total_focus_minutes / 60.0, 1),
             "pomodoro_sessions_count_last_7_days": len(recent_sessions),
         }

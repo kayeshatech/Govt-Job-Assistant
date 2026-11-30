@@ -102,10 +102,6 @@ export const LandingPage: React.FC = () => {
       q: 'Are the syllabus and previous year questions verified?',
       a: 'Yes. All study syllabi and question archives in Govexa correspond to official gazettes published by UPSC, SSC, NTA, and State Commissions. Each record links directly to the official Commission portal.',
     },
-    {
-      q: 'What is the KSET / UGC-NET preparation module?',
-      a: 'It is a dedicated hub for collegiate lectureship and Junior Research Fellowship (JRF) aspirants, featuring Paper 1 Teaching & Research Aptitude drills, Paper 2 syllabus units, and historical cut-off benchmarks.',
-    },
   ];
 
   return (

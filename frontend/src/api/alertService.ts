@@ -24,51 +24,6 @@ export interface AlertPreferences {
   emailNotificationOptIn: boolean;
 }
 
-const SAMPLE_ALERTS: StudentAlertItem[] = [
-  {
-    id: 'alert-01',
-    studentId: 'aspirant-2026-demo',
-    alertType: 'CLOSING_SOON',
-    title: 'UPSC CSE 2026: Closing in 3 Days',
-    message: 'Official registration deadline closes on 05 March 2026. Complete your fee payment on upsc.gov.in.',
-    referenceId: 'upsc-cse-2026',
-    referenceType: 'exam',
-    priority: 'HIGH',
-    isRead: false,
-    isDismissed: false,
-    emailDispatched: true,
-    createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
-  },
-  {
-    id: 'alert-02',
-    studentId: 'aspirant-2026-demo',
-    alertType: 'CORRIGENDUM_ALERT',
-    title: 'Corrigendum Notice: SSC CGL 2026',
-    message: 'Staff Selection Commission revised Tier-I scheduling and added 450 regional posts.',
-    referenceId: 'ssc-cgl-2026',
-    referenceType: 'exam',
-    priority: 'MEDIUM',
-    isRead: false,
-    isDismissed: false,
-    emailDispatched: true,
-    createdAt: new Date(Date.now() - 3600000 * 24).toISOString(),
-  },
-  {
-    id: 'alert-03',
-    studentId: 'aspirant-2026-demo',
-    alertType: 'MATCHING_EXAM',
-    title: 'New Eligibility Match: ISRO ICRB Scientist SC',
-    message: 'Your B.Tech degree and aggregate marks qualify you for 326 Group A engineering posts.',
-    referenceId: 'isro-scientist-sc-2026',
-    referenceType: 'exam',
-    priority: 'MEDIUM',
-    isRead: true,
-    isDismissed: false,
-    emailDispatched: false,
-    createdAt: new Date(Date.now() - 3600000 * 48).toISOString(),
-  },
-];
-
 export const alertService = {
   async getAlerts(): Promise<ApiResponse<StudentAlertItem[]>> {
     try {
@@ -93,7 +48,7 @@ export const alertService = {
       }
       throw new Error('Invalid format from API');
     } catch {
-      return { data: SAMPLE_ALERTS, success: true, isSampleData: true, total: SAMPLE_ALERTS.length };
+      return { data: [], success: false, total: 0 };
     }
   },
 

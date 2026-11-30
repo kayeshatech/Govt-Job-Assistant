@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -9,6 +9,8 @@ import { APP_CONFIG } from '../config/brand';
 import { Input } from '../components/common/Input';
 import { Button } from '../components/common/Button';
 import { Card } from '../components/common/Card';
+import { getSupabase } from '../api/supabase';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
 const forgotSchema = z.object({
@@ -19,6 +21,10 @@ type ForgotFormData = z.infer<typeof forgotSchema>;
 
 export const ForgotPasswordPage: React.FC = () => {
   const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
+  const { isRecovering } = useAuth();
+  const navigate = useNavigate();
+  const [newPassword, setNewPassword] = useState('');
+  const [savingPassword, setSavingPassword] = useState(false);
   const { showToast } = useToast();
 
   const {
@@ -30,9 +36,33 @@ export const ForgotPasswordPage: React.FC = () => {
   });
 
   const onSubmit = async (data: ForgotFormData) => {
-    // Simulated recovery dispatch
-    setSubmittedEmail(data.email);
-    showToast('Reset Instructions Dispatched', `Password recovery link sent to ${data.email}`, 'success');
+    try {
+      const { error } = await getSupabase().auth.resetPasswordForEmail(data.email, {
+        redirectTo: window.location.origin + ROUTES.FORGOT_PASSWORD,
+      });
+      if (error) throw error;
+      setSubmittedEmail(data.email);
+    } catch (error) {
+      showToast('Could Not Request Reset', error instanceof Error ? error.message : 'Please try again.', 'warning');
+    }
+  };
+
+  const resetPassword = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setSavingPassword(true);
+    try {
+      const auth = getSupabase().auth;
+      const { error } = await auth.updateUser({ password: newPassword });
+      if (error) throw error;
+      const { error: signOutError } = await auth.signOut({ scope: 'local' });
+      if (signOutError) throw signOutError;
+      showToast('Password Updated', 'Sign in with your new password.', 'success');
+      navigate(ROUTES.LOGIN, { replace: true });
+    } catch (error) {
+      showToast('Could Not Complete Password Reset', error instanceof Error ? error.message : 'Please try again.', 'warning');
+    } finally {
+      setSavingPassword(false);
+    }
   };
 
   return (
@@ -44,19 +74,32 @@ export const ForgotPasswordPage: React.FC = () => {
           </div>
           <span className="text-2xl font-black text-nocturne">{APP_CONFIG.name}</span>
         </Link>
-        <h1 className="text-xl font-bold text-nocturne">Recover Aspirant Account</h1>
-        <p className="text-xs text-wisteria mt-1">We will send password reset instructions to your email</p>
+        <h1 className="text-xl font-bold text-nocturne">{isRecovering ? 'Set Your New Password' : 'Recover Aspirant Account'}</h1>
+        {!isRecovering && <p className="text-xs text-wisteria mt-1">Enter the email address for your account.</p>}
       </div>
 
       <Card variant="elevated" className="p-6 sm:p-8">
-        {submittedEmail ? (
+        {isRecovering ? (
+          <form onSubmit={resetPassword} className="space-y-4">
+            <Input
+              label="New Password"
+              type="password"
+              autoComplete="new-password"
+              minLength={6}
+              required
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+            />
+            <Button type="submit" className="w-full" isLoading={savingPassword}>Update Password</Button>
+          </form>
+        ) : submittedEmail ? (
           <div className="text-center py-4 space-y-4">
             <div className="w-12 h-12 rounded-full bg-nocturne text-starlight flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-6 h-6" />
             </div>
             <h2 className="text-base font-bold text-nocturne">Reset Instructions Sent</h2>
             <p className="text-xs text-eclipse leading-relaxed">
-              We have dispatched recovery steps to <strong className="text-nocturne">{submittedEmail}</strong>. In production, this link expires in 15 minutes.
+              If an account exists for <strong className="text-nocturne">{submittedEmail}</strong>, look for a password reset link in your inbox.
             </p>
             <div className="pt-4 border-t border-opaline/60">
               <Link to={ROUTES.LOGIN}>

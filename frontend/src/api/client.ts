@@ -9,6 +9,12 @@ const getBaseUrl = (): string => {
   return 'http://localhost:8000/api/v1';
 };
 
+let accessToken: string | undefined;
+
+export function setAccessToken(token: string | undefined) {
+  accessToken = token;
+}
+
 const BASE_URL = getBaseUrl();
 
 export const apiClient = axios.create({
@@ -23,9 +29,8 @@ export const apiClient = axios.create({
 // Request Interceptor: Attach Auth Token when available
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    const token = localStorage.getItem('govexa_auth_token');
-    if (token && config.headers) {
-      config.headers.Authorization = `Bearer ${token}`;
+    if (accessToken && config.headers) {
+      config.headers.Authorization = `Bearer ${accessToken}`;
     }
     return config;
   },

@@ -7,7 +7,6 @@ from app.services.llm_provider import (
 from app.services.rag_engine import RAGEngine
 from app.services.question_generator import QuestionGeneratorService
 from app.services.performance_engine import PerformanceEngine
-from app.services.kset_ugc_service import KsetUgcService
 from app.services.productivity_service import ProductivityService
 from app.services.orchestrator import AgentOrchestrator, AgentRequest
 from app.models.preparation import QuestionBank, MockTest, StudentMistake
@@ -120,18 +119,6 @@ def test_mistake_based_recovery_test_generation(db_session):
     assert recovery_test.test_type == "MISTAKE_BASED"
     assert len(recovery_test.question_ids) >= 1
     assert "qb-ugc-02" in recovery_test.question_ids or "qb-upsc-01" in recovery_test.question_ids
-
-def test_kset_ugc_curriculum_and_pyq_filtering(db_session):
-    """Verify separate Teaching and Academic Career Examinations curriculum and PYQs."""
-    svc = KsetUgcService(db_session)
-    overview = svc.get_curriculum_overview()
-    assert overview["paper_1"]["total_units"] == 10
-    assert len(overview["exam_distinctions"]) >= 4
-
-    # Fetch Unit 1 PYQs
-    pyqs = svc.get_pyq_practice_set(unit_number=1, limit=5)
-    assert len(pyqs) >= 1
-    assert pyqs[0]["topic"] == "Teaching Aptitude"
 
 def test_productivity_and_adaptive_planning(db_session):
     """Verify daily study goals, streaks, Pomodoro sessions, and adaptive preparation plans."""
@@ -251,7 +238,7 @@ def test_api_chat_and_rag_endpoints(client):
     assert bench_resp.json()["benchmark"]["status"] == "PASS"
 
 def test_api_prep_and_testing_endpoints(client):
-    """Verify HTTP API endpoints for questions, test submission, and KSET/UGC curriculum."""
+    """Verify HTTP API endpoints for questions, test submission, and productivity plans."""
     # 1. Questions
     q_resp = client.get("/api/v1/prep/questions?exam_code=UGC-NET")
     assert q_resp.status_code == 200
@@ -261,11 +248,6 @@ def test_api_prep_and_testing_endpoints(client):
     tests_resp = client.get("/api/v1/prep/tests")
     assert tests_resp.status_code == 200
     assert tests_resp.json()["total"] >= 1
-
-    # 3. KSET / UGC Curriculum
-    kset_resp = client.get("/api/v1/prep/kset-ugc/curriculum")
-    assert kset_resp.status_code == 200
-    assert kset_resp.json()["curriculum"]["paper_1"]["total_units"] == 10
 
     # 4. Productivity Plans
     plans_resp = client.get("/api/v1/prep/productivity/plans?plan_type=last_30_days")
@@ -338,3 +320,27 @@ def test_failed_provider_calls_resilience(monkeypatch):
     # Ensure secret API key is not included in response text
     assert "secret-api-key-12345" not in resp.text
 
+
+def test_chat_uses_history_without_matching_gazettes(client, monkeypatch):
+    from app.services.llm_provider import LLMResponse
+
+    class ChatProvider:
+        def generate_text(self, prompt, **kwargs):
+            assert "Make it shorter, please" in prompt
+            assert "Revise in short sessions" in prompt
+            return LLMResponse(text="Try two 20-minute review sessions.", provider="gemini")
+
+    monkeypatch.setattr("app.services.rag_engine.get_llm_provider", ChatProvider)
+    response = client.post("/api/v1/ai/chat", json={
+        "query": "Make it shorter, please",
+        "conversation_history": [{"role": "assistant", "content": "Revise in short sessions"}],
+    })
+
+    assert response.status_code == 200
+    assert response.json()["reply"] == "Try two 20-minute review sessions."
+    assert response.json()["citations"] == []
+
+
+def test_removed_hub_endpoints_return_404(client):
+    for endpoint in ("curriculum", "pyqs"):
+        assert client.get(f"/api/v1/prep/kset-ugc/{endpoint}").status_code == 404

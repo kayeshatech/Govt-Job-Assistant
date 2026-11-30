@@ -34,14 +34,14 @@ export const Navbar: React.FC = () => {
   const location = useLocation();
 
   useEffect(() => {
-    if (isAuthenticated) {
-      alertService.getAlerts().then((res) => {
-        if (res.data) {
-          setAlerts(res.data);
-        }
-      });
-    }
-  }, [isAuthenticated]);
+    setAlerts([]);
+    if (!user?.id) return;
+    let active = true;
+    alertService.getAlerts().then((res) => {
+      if (active) setAlerts(res.data);
+    });
+    return () => { active = false; };
+  }, [user?.id]);
 
   const unreadAlerts = alerts.filter((a) => !a.isRead && !a.isDismissed);
 
@@ -70,7 +70,6 @@ export const Navbar: React.FC = () => {
     { label: 'Notifications', path: ROUTES.NOTIFICATIONS, icon: Bell, badge: '6' },
     { label: 'Calendar', path: ROUTES.CALENDAR, icon: Calendar },
     { label: 'AI Assistant', path: ROUTES.AI_ASSISTANT, icon: Sparkles, badge: 'AI' },
-    { label: 'KSET/UGC Hub', path: ROUTES.KSET_UGC_NET, icon: BookOpen },
   ];
 
   return (
@@ -307,10 +306,14 @@ export const Navbar: React.FC = () => {
                       </Link>
                       <div className="border-t border-opaline/60 my-1" />
                       <button
-                        onClick={() => {
-                          setIsProfileMenuOpen(false);
-                          logout();
-                          navigate(ROUTES.HOME);
+                        onClick={async () => {
+                          try {
+                            await logout();
+                            setIsProfileMenuOpen(false);
+                            navigate(ROUTES.HOME);
+                          } catch {
+                            window.alert('Could not sign out. Please try again.');
+                          }
                         }}
                         className="flex items-center gap-2 w-full text-left px-4 py-2 text-xs text-nocturne hover:bg-opaline/30 font-medium"
                       >

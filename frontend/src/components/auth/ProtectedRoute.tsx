@@ -9,7 +9,7 @@ export interface ProtectedRouteProps {
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { user, isAuthenticated, isLoading, profileError, retryProfile, isRecovering } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
@@ -21,9 +21,23 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     );
   }
 
+  if (isRecovering) return <Navigate to={ROUTES.FORGOT_PASSWORD} replace />;
+
+  if (profileError) {
+    return (
+      <div className="py-16 text-center">
+        <p>We could not load your profile.</p>
+        <button type="button" className="mt-3 underline" onClick={retryProfile}>Try again</button>
+      </div>
+    );
+  }
+
   if (!isAuthenticated) {
     return <Navigate to={ROUTES.LOGIN} state={{ from: location }} replace />;
   }
 
+  if (!user?.isOnboarded && location.pathname === ROUTES.DASHBOARD) {
+    return <Navigate to={ROUTES.ONBOARDING} replace />;
+  }
   return children;
 };

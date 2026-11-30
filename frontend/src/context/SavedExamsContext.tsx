@@ -1,96 +1,78 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { SavedApplication } from '../types/student';
 import { studentService } from '../api/studentService';
+import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
 
 interface SavedExamsContextType {
   savedApplications: SavedApplication[];
   isExamSaved: (examId: string) => boolean;
-  toggleSaveExam: (examId: string, examTitle: string, conductingBody: string) => void;
-  updateApplicationStatus: (appIdOrExamId: string, status: SavedApplication['status'], notes?: string) => void;
-  removeApplication: (idOrExamId: string) => void;
+  toggleSaveExam: (examId: string) => void;
+  updateApplicationStatus: (id: string, status: SavedApplication['status'], notes?: string) => void;
+  removeApplication: (id: string) => void;
 }
 
 const SavedExamsContext = createContext<SavedExamsContextType | undefined>(undefined);
 
 export const SavedExamsProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [savedApplications, setSavedApplications] = useState<SavedApplication[]>([]);
+  const { user } = useAuth();
   const { showToast } = useToast();
-
-  const refreshApplications = useCallback(async () => {
-    // Immediate responsive local load
-    const cachedList = studentService.getSavedApplications().data;
-    setSavedApplications(cachedList);
-
-    // Sync with FastAPI backend if token is available
-    const apiRes = await studentService.fetchSavedApplicationsFromApi();
-    if (!apiRes.isSampleData && Array.isArray(apiRes.data)) {
-      setSavedApplications(apiRes.data);
-    }
-  }, []);
+  const owner = user?.id;
+  const [tracker, setTracker] = useState<{ owner: string; applications: SavedApplication[] }>();
+  const savedApplications = tracker && tracker.owner === owner ? tracker.applications : [];
 
   useEffect(() => {
-    refreshApplications();
-  }, [refreshApplications]);
+    if (!owner) return;
+    let active = true;
+    studentService.fetchSavedApplications().then((applications) => {
+      if (active) setTracker({ owner, applications });
+    }).catch(() => {
+      if (active) setTracker({ owner, applications: [] });
+    });
+    return () => { active = false; };
+  }, [owner]);
 
-  const isExamSaved = (examId: string): boolean => {
-    return savedApplications.some((a) => a.examId === examId);
-  };
+  const isExamSaved = (examId: string) => savedApplications.some((app) => app.examId === examId);
 
-  const toggleSaveExam = (examId: string, examTitle: string, conductingBody: string) => {
-    const exists = isExamSaved(examId);
-    if (exists) {
-      studentService.removeApplication(examId);
-      refreshApplications();
-      showToast('Removed from Tracker', `${examTitle} was removed from your tracked list.`, 'info');
-    } else {
-      const newApp: SavedApplication = {
-        id: `app-${Date.now()}`,
-        examId,
-        examTitle,
-        conductingBody,
-        status: 'Draft / Planning',
-        savedAt: new Date().toISOString(),
-      };
-      studentService.saveApplication(newApp);
-      refreshApplications();
-      showToast('Saved to Application Tracker', `${examTitle} has been added to your preparation board.`, 'success');
+  const applyChange = async (action: () => Promise<SavedApplication | void>, removedId?: string) => {
+    if (!owner) {
+      showToast('Sign In Required', 'Sign in to track your applications.', 'info');
+      return;
     }
-  };
-
-  const updateApplicationStatus = (
-    appIdOrExamId: string,
-    status: SavedApplication['status'],
-    notes?: string
-  ) => {
-    const app = savedApplications.find((a) => a.id === appIdOrExamId || a.examId === appIdOrExamId);
-    if (app) {
-      studentService.saveApplication({
-        ...app,
-        status,
-        notes: notes !== undefined ? notes : app.notes,
+    try {
+      const result = await action();
+      setTracker((current) => {
+        if (current?.owner !== owner) return current;
+        const remaining = current.applications.filter((app) => app.id !== (result?.id ?? removedId));
+        return { owner, applications: result ? [result, ...remaining] : remaining };
       });
-      refreshApplications();
-      showToast('Status Updated', `Status changed to "${status}".`, 'success');
+    } catch {
+      showToast('Tracker Update Failed', 'Please try again.', 'warning');
     }
   };
 
-  const removeApplication = (idOrExamId: string) => {
-    studentService.removeApplication(idOrExamId);
-    refreshApplications();
-    showToast('Application Removed', 'Item removed from your tracking workspace.', 'info');
+  const removeApplication = (id: string) => {
+    void applyChange(() => studentService.removeApplication(id), id);
+  };
+
+  const toggleSaveExam = (examId: string) => {
+    const existing = savedApplications.find((app) => app.examId === examId);
+    if (existing) removeApplication(existing.id);
+    else void applyChange(() => studentService.saveApplication(examId));
+  };
+
+  const updateApplicationStatus: SavedExamsContextType['updateApplicationStatus'] = (id, status, notes) => {
+    void applyChange(() => studentService.updateApplication(id, status, notes));
   };
 
   return (
-    <SavedExamsContext.Provider
-      value={{
-        savedApplications,
-        isExamSaved,
-        toggleSaveExam,
-        updateApplicationStatus,
-        removeApplication,
-      }}
-    >
+    <SavedExamsContext.Provider value={{
+      savedApplications,
+      isExamSaved,
+      toggleSaveExam,
+      updateApplicationStatus,
+      removeApplication,
+    }}>
       {children}
     </SavedExamsContext.Provider>
   );
@@ -98,8 +80,6 @@ export const SavedExamsProvider: React.FC<{ children: ReactNode }> = ({ children
 
 export const useSavedExams = (): SavedExamsContextType => {
   const context = useContext(SavedExamsContext);
-  if (!context) {
-    throw new Error('useSavedExams must be used within a SavedExamsProvider');
-  }
+  if (!context) throw new Error('useSavedExams must be used within a SavedExamsProvider');
   return context;
 };

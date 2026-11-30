@@ -30,7 +30,7 @@ const registerSchema = z
 type RegisterFormData = z.infer<typeof registerSchema>;
 
 export const RegisterPage: React.FC = () => {
-  const { login } = useAuth();
+  const { registerAccount } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -50,11 +50,16 @@ export const RegisterPage: React.FC = () => {
 
   const onSubmit = async (data: RegisterFormData) => {
     try {
-      await login(data.email, data.password);
+      const signedIn = await registerAccount(data.fullName.trim(), data.email, data.password);
+      if (!signedIn) {
+        showToast('Check Your Email', 'Confirm your email address to complete registration.', 'info');
+        navigate(ROUTES.LOGIN);
+        return;
+      }
       showToast('Registration Successful', 'Welcome to Govexa! Proceed to the onboarding wizard.', 'success');
       navigate(ROUTES.ONBOARDING);
-    } catch {
-      showToast('Error', 'Unable to complete registration. Please try again.', 'warning');
+    } catch (error) {
+      showToast('Registration Failed', error instanceof Error ? error.message : 'Please try again.', 'warning');
     }
   };
 
@@ -78,7 +83,7 @@ export const RegisterPage: React.FC = () => {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <Input
             label="Full Legal Name (as in Class 10 Certificate)"
-            placeholder="e.g. Priya Sharma"
+            placeholder="Enter your full name"
             leftIcon={<User className="w-4 h-4" />}
             error={errors.fullName?.message}
             {...register('fullName')}

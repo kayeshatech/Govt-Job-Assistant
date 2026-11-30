@@ -14,19 +14,19 @@ class StudentProfile(UUIDModel):
 
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     full_name: Mapped[str] = mapped_column(String(150), nullable=False)
-    date_of_birth: Mapped[str] = mapped_column(String(50), default="2001-01-01", nullable=False)  # "2001-08-15"
-    age: Mapped[int] = mapped_column(Integer, default=24)
-    gender: Mapped[str] = mapped_column(String(50), default="Female")
+    date_of_birth: Mapped[str] = mapped_column(String(50), default="", nullable=False)
+    age: Mapped[int] = mapped_column(Integer, default=0)
+    gender: Mapped[str] = mapped_column(String(50), default="Prefer not to say")
     category: Mapped[str] = mapped_column(String(50), default="General / UR")
-    domicile_state: Mapped[str] = mapped_column(String(100), default="Karnataka")
+    domicile_state: Mapped[str] = mapped_column(String(100), default="")
     is_pwd: Mapped[bool] = mapped_column(Boolean, default=False)
     pwd_percentage: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    education_level: Mapped[str] = mapped_column(String(100), default="Bachelor of Engineering / B.Tech")
-    major_stream: Mapped[str] = mapped_column(String(150), default="Computer Science & Engineering")
-    graduation_year: Mapped[int] = mapped_column(Integer, default=2024)
-    graduation_percentage: Mapped[float] = mapped_column(Float, default=74.5)
+    education_level: Mapped[str] = mapped_column(String(100), default="")
+    major_stream: Mapped[str] = mapped_column(String(150), default="")
+    graduation_year: Mapped[int] = mapped_column(Integer, default=0)
+    graduation_percentage: Mapped[float] = mapped_column(Float, default=0.0)
     preferred_daily_study_hours: Mapped[int] = mapped_column(Integer, default=6)
-    is_onboarded: Mapped[bool] = mapped_column(Boolean, default=True)
+    is_onboarded: Mapped[bool] = mapped_column(Boolean, default=False)
     role: Mapped[str] = mapped_column(String(50), default="student")  # student / admin
 
     # Relationships
@@ -78,6 +78,10 @@ class SavedExam(UUIDModel):
 
     student: Mapped["StudentProfile"] = relationship("StudentProfile", back_populates="saved_exams")
     exam: Mapped["GovernmentExam"] = relationship("GovernmentExam", back_populates="saved_by")
+
+    @property
+    def exam_slug(self) -> str:
+        return self.exam.slug
 
     __table_args__ = (
         UniqueConstraint("student_id", "exam_id", name="uq_student_saved_exam"),

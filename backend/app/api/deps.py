@@ -1,6 +1,7 @@
 from typing import Generator, Optional
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal
@@ -61,6 +62,13 @@ def get_or_create_student_profile(
             role=current_user.role,
         )
         db.add(profile)
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            existing = db.get(StudentProfile, current_user.id)
+            if existing is None:
+                raise
+            return existing
         db.refresh(profile)
     return profile

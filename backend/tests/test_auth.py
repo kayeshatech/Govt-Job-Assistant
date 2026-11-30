@@ -51,3 +51,8 @@ def test_admin_role_authorization(client, admin_token, student_a_token):
     admin_resp = client.get("/api/v1/admin/audit-logs", headers=admin_headers)
     assert admin_resp.status_code == 200
     assert "data" in admin_resp.json()
+
+def test_old_demo_sessions_are_rejected(client):
+    for token in ("demo_jwt_aspirant_session", "demo_jwt_admin_session"):
+        response = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
+        assert response.status_code == 401

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Sparkles,
   Send,
@@ -43,26 +43,25 @@ export const AIAssistantPage: React.FC = () => {
       id: 'msg-01',
       sender: 'ai',
       text: 'Namaste! I am Govexa AI, your dedicated Indian Government Examination preparation and eligibility advisor. Ask me anything about UPSC, SSC, UGC-NET/KSET, ISRO, Banking syllabi, statutory age relaxations, or timetable strategies.',
-      citations: ['Official Commission Recruitment Gazette Reference'],
       provider: 'govexa_ai',
-      isSupported: true,
       timestamp: 'Just now',
     },
   ]);
   const [inputQuery, setInputQuery] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [chatError, setChatError] = useState('');
+  const sending = useRef(false);
+  const chatEnd = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    chatEnd.current?.scrollIntoView({ block: 'nearest' });
+  }, [messages, isTyping, activeTab]);
 
   // Ask-Your-PDF state
   const [pdfQuery, setPdfQuery] = useState('');
   const [pdfExamCode, setPdfExamCode] = useState('UPSC-CSE');
   const [ragResult, setRagResult] = useState<RAGQueryResponse | null>(null);
   const [isRagSearching, setIsRagSearching] = useState(false);
-  const [aiStatus, setAiStatus] = useState<any>(null);
-
-  useEffect(() => {
-    aiService.getStatus().then((data) => setAiStatus(data));
-  }, []);
-
   // Text-To-Speech (Feature 87)
   const handleSpeak = (msgId: string, text: string) => {
     if (!('speechSynthesis' in window)) {
@@ -135,7 +134,10 @@ export const AIAssistantPage: React.FC = () => {
   ];
 
   const handleSendMessage = async (queryText: string) => {
-    if (!queryText.trim()) return;
+    queryText = queryText.trim();
+    if (!queryText || sending.current) return;
+    sending.current = true;
+    setChatError('');
 
     const userMsg: ChatMessage = {
       id: `usr-${Date.now()}`,
@@ -149,34 +151,37 @@ export const AIAssistantPage: React.FC = () => {
     setIsTyping(true);
 
     try {
-      let finalQuery = queryText;
+      let finalQuery = queryText.slice(0, 3900);
       if (selectedLanguage === 'hi') {
         finalQuery += ' (कृपया उत्तर और स्पष्टीकरण हिन्दी / Hindi में दें)';
       } else if (selectedLanguage === 'kn') {
         finalQuery += ' (ದಯವಿಟ್ಟು ವಿವರಣೆಯನ್ನು ಕನ್ನಡ / Kannada ಭಾಷೆಯಲ್ಲಿ ನೀಡಿ)';
       }
 
-      const resp: ChatMessageResponse = await aiService.chat({ query: finalQuery });
+      const resp: ChatMessageResponse = await aiService.chat({
+        query: finalQuery,
+        conversation_history: messages.slice(1).slice(-10).map((message) => ({
+          role: message.sender === 'user' ? 'user' : 'assistant',
+          content: message.text.slice(0, 4000),
+        })),
+      });
       const aiMsg: ChatMessage = {
         id: `ai-${Date.now()}`,
         sender: 'ai',
         text: resp.reply,
         citations: resp.citations,
         provider: resp.provider,
-        isSupported: true,
+        isSupported: resp.citations.length > 0,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
       setMessages((prev) => [...prev, aiMsg]);
     } catch (err) {
       console.error('AI chat failed', err);
-      const errorMsg: ChatMessage = {
-        id: `ai-${Date.now()}`,
-        sender: 'ai',
-        text: 'The Govexa AI service encountered a temporary error. Please try again.',
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      };
-      setMessages((prev) => [...prev, errorMsg]);
+      setMessages((prev) => prev.filter((message) => message.id !== userMsg.id));
+      setInputQuery(queryText);
+      setChatError('The assistant could not reply. Please try sending your message again.');
     } finally {
+      sending.current = false;
       setIsTyping(false);
     }
   };
@@ -292,42 +297,6 @@ export const AIAssistantPage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
           {/* Main Chat Stream */}
           <div className="lg:col-span-3 flex flex-col h-[600px] rounded-2xl bg-starlight border border-opaline/70 shadow-sm overflow-hidden">
-            {/* Live Model Connectivity Banner */}
-            <div className="px-4 py-2 border-b border-opaline/70 bg-white/90 flex items-center justify-between text-xs">
-              <div className="flex items-center gap-2">
-                <span
-                  className={`w-2 h-2 rounded-full ${
-                    aiStatus?.live_ping?.status === 'CONNECTED_AND_RECEIVING_DATA'
-                      ? 'bg-emerald-400 animate-pulse'
-                      : aiStatus?.gemini_configured
-                      ? 'bg-amber-400'
-                      : 'bg-wisteria'
-                  }`}
-                />
-                <span className="font-semibold text-nocturne flex items-center gap-1.5">
-                  {aiStatus?.live_ping?.status === 'CONNECTED_AND_RECEIVING_DATA' ? (
-                    <>
-                      <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                      <span>Google Gemini 1.5 Flash Connected & Live</span>
-                    </>
-                  ) : aiStatus?.gemini_configured ? (
-                    <>
-                      <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                      <span>Gemini Key Configured</span>
-                    </>
-                  ) : (
-                    <>
-                      <ShieldCheck className="w-3.5 h-3.5 text-wisteria" />
-                      <span>Verified Official Gazette Knowledge Base Active</span>
-                    </>
-                  )}
-                </span>
-              </div>
-              <div className="text-[11px] text-opaline font-mono">
-                {aiStatus?.gemini_key_preview ? `Key: ${aiStatus.gemini_key_preview}` : 'Fallback Mode'}
-              </div>
-            </div>
-
             {/* Messages Scroll Area */}
             <div className="flex-1 p-4 sm:p-6 overflow-y-auto space-y-4">
               {messages.map((msg) => (
@@ -435,10 +404,12 @@ export const AIAssistantPage: React.FC = () => {
                   <span>Govexa AI is fact-checking official gazettes...</span>
                 </div>
               )}
+              <div ref={chatEnd} />
             </div>
 
             {/* Input Box */}
             <div className="p-3 sm:p-4 bg-white border-t border-opaline/60">
+              {chatError && <p role="alert" className="mb-2 text-xs text-red-700">{chatError}</p>}
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -448,6 +419,7 @@ export const AIAssistantPage: React.FC = () => {
               >
                 <input
                   type="text"
+                  maxLength={3900}
                   value={inputQuery}
                   onChange={(e) => setInputQuery(e.target.value)}
                   placeholder={

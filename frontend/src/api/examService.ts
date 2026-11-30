@@ -84,7 +84,7 @@ export const examService = {
         ? response.data
         : [];
 
-      if (rawItems.length > 0) {
+      if (Array.isArray(rawData?.items) || Array.isArray(rawData) || Array.isArray(response.data)) {
         const mappedExams = rawItems.map(mapBackendExam);
         return {
           data: mappedExams,
@@ -95,6 +95,7 @@ export const examService = {
       }
       throw new Error('No items from API, falling back to fixtures');
     } catch {
+      if (!import.meta.env.DEV || import.meta.env.VITE_ENABLE_MOCK_FALLBACK !== 'true') return { data: [], success: false };
       // Graceful fallback for offline / mock mode
       let filtered = [...SAMPLE_EXAMS];
 
@@ -148,6 +149,7 @@ export const examService = {
       }
       throw new Error('Not found from API');
     } catch {
+      if (!import.meta.env.DEV || import.meta.env.VITE_ENABLE_MOCK_FALLBACK !== 'true') return { data: null, success: false };
       const found = SAMPLE_EXAMS.find((e) => e.id === idOrSlug || e.code.toLowerCase() === idOrSlug.toLowerCase()) || null;
       return {
         data: found,

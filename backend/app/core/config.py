@@ -124,7 +124,7 @@ class Settings(BaseSettings):
     # Part 3: AI & LLM Provider Configuration
     # ==========================================
     GEMINI_API_KEY: Optional[str] = None
-    GEMINI_MODEL: str = "gemini-2.0-flash"
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
     LLM_PROVIDER: str = "gemini"  # "gemini" | "synthetic_fallback"
 
     # ==========================================
@@ -166,7 +166,6 @@ class Settings(BaseSettings):
     RAG_CHUNK_OVERLAP_TOKENS: int = 80
     AGENT_MAX_EXECUTION_STEPS: int = 5
     AGENT_DEFAULT_TOKEN_BUDGET: int = 4000
-    KSET_UGC_NET_DEFAULT_EXAM_CODE: str = "UGC-NET-PAPER1"
 
     model_config = SettingsConfigDict(
         case_sensitive=True,

@@ -90,7 +90,7 @@ def update_saved_exam(
     """Update application tracking stage, roll number, or notes. Enforces student row ownership."""
     record = db.query(SavedExam).filter(
         or_(SavedExam.id == id_or_exam_id, SavedExam.exam_id == id_or_exam_id)
-    ).first()
+    ).order_by((SavedExam.student_id == current_user.id).desc()).first()
 
     if not record:
         raise HTTPException(
@@ -127,7 +127,7 @@ def remove_saved_exam(
     """Remove an examination from the student's tracker. Enforces student row ownership."""
     record = db.query(SavedExam).filter(
         or_(SavedExam.id == id_or_exam_id, SavedExam.exam_id == id_or_exam_id)
-    ).first()
+    ).order_by((SavedExam.student_id == current_user.id).desc()).first()
 
     if not record:
         raise HTTPException(

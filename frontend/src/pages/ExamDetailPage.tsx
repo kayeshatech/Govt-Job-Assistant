@@ -110,7 +110,7 @@ export const ExamDetailPage: React.FC = () => {
             <Button
               variant={saved ? 'secondary' : 'outline'}
               size="md"
-              onClick={() => toggleSaveExam(exam.id, exam.title, exam.conductingBody)}
+              onClick={() => toggleSaveExam(exam.id)}
               leftIcon={<Bookmark className={`w-4 h-4 ${saved ? 'fill-current' : ''}`} />}
             >
               {saved ? 'Tracked in Apps' : 'Save & Track'}

@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Optional, List
 from pydantic import BaseModel, ConfigDict
 
@@ -18,11 +19,13 @@ class SavedExamResponse(BaseModel):
     id: str
     student_id: str
     exam_id: str
+    exam_slug: str
     exam_title: str
     conducting_body: str
     status: str
     registration_number: Optional[str] = None
     roll_number: Optional[str] = None
+    created_at: datetime
     application_date: Optional[str] = None
     exam_date: Optional[str] = None
     notes: Optional[str] = None

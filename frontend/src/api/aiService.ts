@@ -4,7 +4,7 @@ import { ApiResponse } from '../types/common';
 export interface ChatMessagePayload {
   query: string;
   exam_code?: string;
-  history?: Array<{ role: string; content: string }>;
+  conversation_history?: Array<{ role: 'user' | 'assistant'; content: string }>;
 }
 
 export interface ChatMessageResponse {
@@ -68,22 +68,9 @@ export const aiService = {
    * Interactive AI chat assistant with RAG integration
    */
   async chat(payload: ChatMessagePayload): Promise<ChatMessageResponse> {
-    try {
-      const res = await apiClient.post<ChatMessageResponse>('/ai/chat', payload);
-      return res.data;
-    } catch (err) {
-      console.warn('[AI Service] Backend fallback:', err);
-      return {
-        reply: `Based on official recruitment gazettes: Competitive examinations require adherence to syllabus modules, statutory cut-offs, and negative marking constraints. Please verify details on the official Commission portal.`,
-        citations: ['UPSC/KEA Gazette Rule Reference [1]'],
-        suggested_followups: [
-          'What is the statutory age limit and relaxation for my category?',
-          'How is KSET Paper 1 Teaching Aptitude structured?',
-          'What is the negative marking penalty in Prelims?',
-        ],
-        provider: 'deterministic_fallback',
-      };
-    }
+    const res = await apiClient.post<ChatMessageResponse>('/ai/chat', payload, { timeout: 90000 });
+    if (!res.data?.reply?.trim()) throw new Error('The assistant returned an empty reply.');
+    return res.data;
   },
 
   /**
@@ -214,21 +201,5 @@ export const aiService = {
   async getBenchmark(): Promise<any> {
     const res = await apiClient.get('/ai/benchmark');
     return res.data.benchmark;
-  },
-
-  /**
-   * Diagnostic check for Gemini API key and active model connectivity
-   */
-  async getStatus(): Promise<any> {
-    try {
-      const res = await apiClient.get('/ai/status');
-      return res.data;
-    } catch (err) {
-      console.warn('[AI Service] Status check fallback:', err);
-      return {
-        gemini_configured: false,
-        live_ping: { status: 'OFFLINE' },
-      };
-    }
   },
 };

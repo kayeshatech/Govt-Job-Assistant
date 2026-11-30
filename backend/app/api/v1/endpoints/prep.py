@@ -7,7 +7,6 @@ from app.models.student import StudentProfile
 from app.models.preparation import QuestionBank, MockTest, StudentMistake
 from app.schemas.prep import TestSubmissionRequest, PomodoroLogRequest
 from app.services.performance_engine import PerformanceEngine
-from app.services.kset_ugc_service import KsetUgcService
 from app.services.productivity_service import ProductivityService
 
 router = APIRouter()
@@ -214,26 +213,6 @@ def generate_mistake_recovery_test(
     if not test:
         return {"success": False, "message": "No unresolved mistakes found in notebook."}
     return {"success": True, "test_id": test.id, "title": test.title, "total_questions": test.total_questions}
-
-
-# 4. KSET & UGC-NET Specialized Endpoints
-@router.get("/kset-ugc/curriculum")
-def get_kset_ugc_curriculum(db: Session = Depends(get_db)):
-    """Fetch versioned Paper 1 and Paper 2 syllabus units and exam distinctions."""
-    svc = KsetUgcService(db)
-    return {"success": True, "curriculum": svc.get_curriculum_overview()}
-
-
-@router.get("/kset-ugc/pyqs")
-def get_kset_ugc_pyqs(
-    unit: Optional[int] = Query(None, ge=1, le=10),
-    limit: int = Query(10, le=50),
-    db: Session = Depends(get_db),
-):
-    """Fetch verified Paper 1 / Paper 2 PYQs filtered by unit."""
-    svc = KsetUgcService(db)
-    items = svc.get_pyq_practice_set(unit_number=unit, limit=limit)
-    return {"success": True, "total": len(items), "questions": items}
 
 
 # 5. Productivity & Adaptive Study Plans API

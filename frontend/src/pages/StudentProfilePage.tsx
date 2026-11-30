@@ -34,17 +34,16 @@ export const StudentProfilePage: React.FC = () => {
     fullName: user?.fullName || '',
     email: user?.email || '',
     dateOfBirth: user?.dateOfBirth || '',
-    age: user?.age || 24,
-    gender: user?.gender || 'Female',
+    gender: user?.gender || 'Prefer not to say',
     category: (user?.category || 'General / UR') as ReservationCategory,
-    domicileState: user?.domicileState || 'Karnataka',
+    domicileState: user?.domicileState || '',
     isPwD: user?.isPwD || false,
-    educationLevel: (user?.educationLevel || 'Bachelor of Engineering / B.Tech') as EducationLevel,
+    educationLevel: (user?.educationLevel || '') as EducationLevel,
     majorStream: user?.majorStream || '',
-    graduationYear: user?.graduationYear || 2024,
-    graduationPercentage: user?.graduationPercentage || 74,
+    graduationYear: user?.graduationYear || 0,
+    graduationPercentage: user?.graduationPercentage ?? 0,
     preferredDailyStudyHours: user?.preferredDailyStudyHours || 6,
-    targetCategories: user?.targetCategories || ['Civil Services', 'Teaching & Lectureship'],
+    targetCategories: user?.targetCategories || [],
   });
 
   const categoryOptions = [
@@ -85,7 +84,12 @@ export const StudentProfilePage: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateProfile(profileData);
+    try {
+      await updateProfile(profileData);
+    } catch {
+      showToast('Could Not Save Profile', 'Please try again.', 'warning');
+      return;
+    }
     try {
       await alertService.updatePreferences(alertPrefs);
     } catch (err) {
@@ -134,8 +138,7 @@ export const StudentProfilePage: React.FC = () => {
               label="Email Address"
               type="email"
               value={profileData.email}
-              onChange={(e) => setProfileData({ ...profileData, email: e.target.value })}
-              required
+              readOnly
             />
 
             <Input
@@ -146,13 +149,6 @@ export const StudentProfilePage: React.FC = () => {
               required
             />
 
-            <Input
-              label="Computed Age (Years)"
-              type="number"
-              value={profileData.age}
-              onChange={(e) => setProfileData({ ...profileData, age: parseInt(e.target.value) || 24 })}
-              required
-            />
           </div>
         </Card>
 
@@ -168,7 +164,7 @@ export const StudentProfilePage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Select
               label="Highest Qualification"
-              options={educationOptions}
+              options={[{ label: 'Select your qualification', value: '' }, ...educationOptions]}
               value={profileData.educationLevel}
               onChange={(e) =>
                 setProfileData({ ...profileData, educationLevel: e.target.value as EducationLevel })
@@ -186,9 +182,9 @@ export const StudentProfilePage: React.FC = () => {
             <Input
               label="Passing Year"
               type="number"
-              value={profileData.graduationYear}
+              value={profileData.graduationYear || ''}
               onChange={(e) =>
-                setProfileData({ ...profileData, graduationYear: parseInt(e.target.value) || 2024 })
+                setProfileData({ ...profileData, graduationYear: parseInt(e.target.value) || 0 })
               }
               required
             />
@@ -201,7 +197,7 @@ export const StudentProfilePage: React.FC = () => {
               onChange={(e) =>
                 setProfileData({
                   ...profileData,
-                  graduationPercentage: parseFloat(e.target.value) || 60,
+                  graduationPercentage: Number(e.target.value),
                 })
               }
               required
@@ -231,7 +227,7 @@ export const StudentProfilePage: React.FC = () => {
 
             <Select
               label="State of Domicile"
-              options={stateOptions}
+              options={[{ label: 'Select your state', value: '' }, ...stateOptions]}
               value={profileData.domicileState}
               onChange={(e) => setProfileData({ ...profileData, domicileState: e.target.value })}
             />
