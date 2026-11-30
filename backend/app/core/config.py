@@ -98,6 +98,13 @@ class Settings(BaseSettings):
     SUPABASE_JWT_SECRET: str = "govexa-super-secret-jwt-key-for-local-dev-and-auth-signing-min-32-chars"
     SUPABASE_JWT_ALGORITHM: str = "HS256"
 
+    @field_validator("SUPABASE_URL", mode="before")
+    @classmethod
+    def normalize_supabase_url(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            return value.strip().rstrip("/").removesuffix("/rest/v1").removesuffix("/auth/v1")
+        return value
+
     # Admin verification token / override for testing
     ADMIN_EMAILS: Union[List[str], str] = ["admin@govexa.gov.in", "officer@govexa.gov.in"]
 

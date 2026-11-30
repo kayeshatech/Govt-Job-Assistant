@@ -1,6 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 
-const url = import.meta.env.VITE_SUPABASE_URL;
+// The SDK appends its own service paths to the project URL.
+const url = import.meta.env.VITE_SUPABASE_URL?.trim()
+  .replace(/\/(?:rest|auth)\/v1\/*$/i, '')
+  .replace(/\/+$/, '');
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const supabase = url && key ? createClient(url, key) : null;
 
