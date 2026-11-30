@@ -82,22 +82,16 @@ export const examService = {
       if (filters?.sortBy) params.sort_by = filters.sortBy;
 
       const response = await apiClient.get('/exams', { params });
-      const rawData = response.data?.data;
-      const rawItems = Array.isArray(rawData?.items)
-        ? rawData.items
-        : Array.isArray(rawData)
-        ? rawData
-        : Array.isArray(response.data)
-        ? response.data
-        : [];
+      const rawData = response.data?.data ?? response.data;
+      const rawItems = Array.isArray(rawData) ? rawData : rawData?.items;
 
-      if (Array.isArray(rawData?.items) || Array.isArray(rawData) || Array.isArray(response.data)) {
+      if (Array.isArray(rawItems)) {
         const mappedExams = rawItems.map(mapBackendExam);
         return {
           data: mappedExams,
           success: true,
           isSampleData: false,
-          total: rawData?.total || mappedExams.length,
+          total: rawData?.pagination?.total_records ?? rawData?.total ?? mappedExams.length,
         };
       }
       throw new Error('No items from API, falling back to fixtures');

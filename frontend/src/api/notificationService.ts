@@ -42,22 +42,16 @@ export const notificationService = {
       const response = await apiClient.get('/notifications', {
         params: status && status !== 'all' ? { status } : undefined,
       });
-      const rawData = response.data?.data;
-      const rawList = Array.isArray(rawData?.items)
-        ? rawData.items
-        : Array.isArray(rawData)
-        ? rawData
-        : Array.isArray(response.data)
-        ? response.data
-        : [];
+      const rawData = response.data?.data ?? response.data;
+      const rawList = Array.isArray(rawData) ? rawData : rawData?.items;
 
-      if (Array.isArray(rawData?.items) || Array.isArray(rawData) || Array.isArray(response.data)) {
+      if (Array.isArray(rawList)) {
         const mapped = rawList.map(mapBackendNotification);
         return {
           data: mapped,
           success: true,
           isSampleData: false,
-          total: rawData?.total || mapped.length,
+          total: rawData?.pagination?.total_records ?? rawData?.total ?? mapped.length,
         };
       }
       throw new Error('No items returned from API');

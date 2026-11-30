@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, Filter, SlidersHorizontal, RefreshCw } from 'lucide-react';
 import { examService } from '../api/examService';
@@ -17,6 +17,8 @@ export const ExamDiscoveryPage: React.FC = () => {
 
   const [exams, setExams] = useState<GovernmentExam[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasLoadError, setHasLoadError] = useState(false);
+  const latestRequest = useRef(0);
 
   // Filters state
   const [filters, setFilters] = useState<ExamFilterCriteria>({
@@ -52,28 +54,38 @@ export const ExamDiscoveryPage: React.FC = () => {
   ];
 
   const loadExams = async () => {
+    const request = ++latestRequest.current;
     setIsLoading(true);
+    setHasLoadError(false);
     try {
-      const res = await examService.getExams(filters);
-      setExams(res.data);
+      const res = await examService.getExams({ ...filters, searchQuery: initialQuery });
+      if (request === latestRequest.current) {
+        setHasLoadError(!res.success);
+        setExams(res.data);
+      }
     } catch (err) {
+      if (request === latestRequest.current) setHasLoadError(true);
       console.error('Error fetching exams', err);
     } finally {
-      setIsLoading(false);
+      if (request === latestRequest.current) setIsLoading(false);
     }
   };
 
   useEffect(() => {
     loadExams();
-  }, [filters.category, filters.level, filters.sortBy]);
+  }, [filters.category, filters.level, filters.sortBy, initialQuery]);
+
+  useEffect(() => {
+    setFilters((current) => ({ ...current, searchQuery: initialQuery }));
+  }, [initialQuery]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    loadExams();
-    if (filters.searchQuery) {
-      setSearchParams({ q: filters.searchQuery });
+    const query = filters.searchQuery.trim();
+    if (query === initialQuery) {
+      loadExams();
     } else {
-      setSearchParams({});
+      setSearchParams(query ? { q: query } : {});
     }
   };
 
@@ -162,9 +174,9 @@ export const ExamDiscoveryPage: React.FC = () => {
       {/* Result Count and Grid */}
       <div>
         <div className="flex items-center justify-between mb-4">
-          <p className="text-xs font-bold text-wisteria">
+          {!isLoading && !hasLoadError && <p className="text-xs font-bold text-wisteria">
             Showing <strong className="text-nocturne">{exams.length}</strong> Government Examinations
-          </p>
+          </p>}
         </div>
 
         {isLoading ? (
@@ -173,6 +185,14 @@ export const ExamDiscoveryPage: React.FC = () => {
               <Skeleton key={i} height={320} />
             ))}
           </div>
+        ) : hasLoadError ? (
+          <EmptyState
+            icon={<RefreshCw className="w-6 h-6" />}
+            title="Could Not Load Examinations"
+            description="The exam catalog is temporarily unavailable. Please try again."
+            actionLabel="Try Again"
+            onAction={loadExams}
+          />
         ) : exams.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {exams.map((exam) => (
