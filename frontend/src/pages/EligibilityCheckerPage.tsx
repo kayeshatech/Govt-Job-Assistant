@@ -46,9 +46,12 @@ export const EligibilityCheckerPage: React.FC = () => {
   const [screenedInDemo, setScreenedInDemo] = useState(false);
 
   useEffect(() => {
-    setQuery(queryFromProfile(user));
-    setResults([]);
-    setScreenedCategory(undefined);
+    const profileQuery = queryFromProfile(user);
+    const canScreen = Boolean(profileQuery.qualification && (profileQuery.dateOfBirth || profileQuery.age));
+    setQuery(profileQuery);
+    setResults(canScreen ? screenDemoProfile(profileQuery) : []);
+    setScreenedCategory(canScreen ? profileQuery.category : undefined);
+    setScreenedInDemo(canScreen);
   }, [user]);
 
   const categoryOptions = [
@@ -256,22 +259,26 @@ export const EligibilityCheckerPage: React.FC = () => {
         {/* Right Column: Results Feed (2 Cols) */}
         <div className="lg:col-span-2 space-y-6">
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-          {screenedCategory && <div className="p-4 rounded-xl bg-starlight border border-opaline/70 flex items-center justify-between">
+          <div className="p-4 rounded-xl bg-starlight border border-opaline/70 flex items-center justify-between">
             <div>
               <span className="text-xs font-bold text-wisteria uppercase tracking-wider block">
                 Screening Summary
               </span>
-              <span className="text-base font-black text-nocturne mt-0.5 block">
-                {screenedInDemo ? 'Meets demo criteria for ' : 'Eligible for '}<strong className="text-nocturne underline">{eligibleCount}</strong> out of {results.length} Examinations
-              </span>
-              {screenedInDemo && (
+              {screenedCategory ? (
+                <span className="text-base font-black text-nocturne mt-0.5 block">
+                  {screenedInDemo ? 'Meets demo criteria for ' : 'Eligible for '}<strong className="text-nocturne underline">{eligibleCount}</strong> out of {results.length} Examinations
+                </span>
+              ) : (
+                <p className="mt-1 text-sm text-eclipse">
+                  {isLoading ? 'Checking eligibility…' : 'Enter your age or date of birth and qualification, then recalculate to see exam results.'}
+                </p>
+              )}
+              {screenedCategory && screenedInDemo && (
                 <p className="mt-1 text-xs text-eclipse">Demo snapshot · 2026 age and degree checks for three exam routes</p>
               )}
             </div>
-            <Badge variant="active" size="md">
-              {screenedCategory}
-            </Badge>
-          </div>}
+            {screenedCategory && <Badge variant="active" size="md">{screenedCategory}</Badge>}
+          </div>
 
           {isLoading ? (
             <div className="space-y-4">
